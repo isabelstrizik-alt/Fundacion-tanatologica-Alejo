@@ -1,6 +1,6 @@
 // Apps Script backend for the website's subscribe/unsubscribe forms.
-// Configure the spreadsheet and sheet name below before deploying.
-const SPREADSHEET_ID = "PEGAR_AQUI_ID_DE_LA_PLANILLA";
+// Google Sheets ID is configured below.
+const SPREADSHEET_ID = "1yTSKeURXCr_FEhoYKor0BTU-jeEwCDOMJ5qMexYB7L4";
 const SHEET_NAME = "Suscriptores";
 const NOTIFY_EMAIL = "fta@fundaciontanatologicaalejo.org";
 const HEADER_ROW = 3;
@@ -43,26 +43,14 @@ function doPost(e) {
 
     const row = buscarFilaLibre(sheet);
     const now = new Date();
+
     sheet.getRange(row, 1, 1, 4).setValues([[
       now,
       email,
       "Sí",
-      "Aviso pendiente"
+      "Suscripto"
     ]]);
 
-    let noticeStatus = "Registrado; revisar envío del aviso";
-    try {
-      GmailApp.sendEmail({
-        to: NOTIFY_EMAIL,
-        subject: "Nueva solicitud para recibir novedades",
-        body: "Nueva solicitud de suscripción.\n\nCorreo: " + email + "\nFecha: " + now.toLocaleString("es-AR"),
-        replyTo: email
-      });
-      noticeStatus = "Aviso enviado";
-    } catch (mailError) {
-      console.error("Suscripción guardada; falló el correo de aviso:", mailError);
-    }
-    sheet.getRange(row, 4).setValue(noticeStatus);
     return responder("registrado", requestId);
   } catch (error) {
     console.error("Error procesando novedades:", error);
@@ -73,7 +61,7 @@ function doPost(e) {
 }
 
 function obtenerHoja(spreadsheet) {
-  const sheet = spreadsheet.getSheetByName(SHEET_NAME);
+  let sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) throw new Error("No existe la pestaña " + SHEET_NAME);
 
   const headerRange = sheet.getRange(HEADER_ROW, 1, 1, HEADERS.length);
@@ -88,15 +76,28 @@ function obtenerHoja(spreadsheet) {
 function buscarFilaPorEmail(sheet, email) {
   const lastRow = sheet.getLastRow();
   if (lastRow < FIRST_DATA_ROW) return null;
-  const values = sheet.getRange(FIRST_DATA_ROW, 2, lastRow - FIRST_DATA_ROW + 1, 1).getDisplayValues().flat();
-  const index = values.findIndex(value => String(value).trim().toLowerCase() === email);
+
+  const values = sheet
+    .getRange(FIRST_DATA_ROW, 2, lastRow - FIRST_DATA_ROW + 1, 1)
+    .getDisplayValues()
+    .flat();
+
+  const index = values.findIndex(value =>
+    String(value).trim().toLowerCase() === email
+  );
+
   return index < 0 ? null : FIRST_DATA_ROW + index;
 }
 
 function buscarFilaLibre(sheet) {
   const lastRow = sheet.getLastRow();
   if (lastRow < FIRST_DATA_ROW) return FIRST_DATA_ROW;
-  const values = sheet.getRange(FIRST_DATA_ROW, 2, lastRow - FIRST_DATA_ROW + 1, 1).getDisplayValues().flat();
+
+  const values = sheet
+    .getRange(FIRST_DATA_ROW, 2, lastRow - FIRST_DATA_ROW + 1, 1)
+    .getDisplayValues()
+    .flat();
+
   const emptyIndex = values.findIndex(value => !String(value).trim());
   return emptyIndex < 0 ? lastRow + 1 : FIRST_DATA_ROW + emptyIndex;
 }
