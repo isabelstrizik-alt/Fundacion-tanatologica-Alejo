@@ -42,10 +42,8 @@ function doPost(e) {
     if (existingRow) return responder("duplicado", requestId);
 
     const row = buscarFilaLibre(sheet);
-    const now = new Date();
-
     sheet.getRange(row, 1, 1, 4).setValues([[
-      now,
+      new Date(),
       email,
       "Sí",
       "Suscripto"
@@ -61,7 +59,7 @@ function doPost(e) {
 }
 
 function obtenerHoja(spreadsheet) {
-  let sheet = spreadsheet.getSheetByName(SHEET_NAME);
+  const sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) throw new Error("No existe la pestaña " + SHEET_NAME);
 
   const headerRange = sheet.getRange(HEADER_ROW, 1, 1, HEADERS.length);
@@ -82,10 +80,7 @@ function buscarFilaPorEmail(sheet, email) {
     .getDisplayValues()
     .flat();
 
-  const index = values.findIndex(value =>
-    String(value).trim().toLowerCase() === email
-  );
-
+  const index = values.findIndex(value => String(value).trim().toLowerCase() === email);
   return index < 0 ? null : FIRST_DATA_ROW + index;
 }
 
@@ -113,8 +108,10 @@ function responder(estado, requestId) {
     requestId: requestId
   }).replace(/</g, "\\u003c");
 
+  // Emit a real HTML closing tag. Escaping the slash as <\/script> in the
+  // generated HTML prevents the browser from executing the callback script.
   const html = "<!doctype html><html lang='es'><meta charset='utf-8'><body>" +
-    "<script>window.top.postMessage(" + payload + ", '*');<\\/script>" +
+    "<script>window.top.postMessage(" + payload + ", '*');</scr" + "ipt>" +
     "</body></html>";
 
   return HtmlService.createHtmlOutput(html)
