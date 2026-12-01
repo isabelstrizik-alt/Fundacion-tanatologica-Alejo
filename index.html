@@ -137,16 +137,26 @@
             '<div class="contact-item"><strong>Correo:</strong> próximamente</div>',
             '<div class="contact-item"><strong>Correo:</strong> <a href="mailto:fta@fundaciontanatologicaalejo.org">fta@fundaciontanatologicaalejo.org</a></div>'
           );
+
           html = html.replace(
             `<div class="actions" style="margin-top:24px">
              <a class="btn btn-primary" href="#contacto">Quiero recibir novedades</a>
            </div>`,
-            `<form id="novedadesForm" class="novedades-form">
+            `<form id="novedadesForm" class="novedades-form" action="https://script.google.com/macros/s/AKfycbzt8PIkO1prG2z4xwMEIZHYtzJOHQEdE5--Oe0iGaD4zzQg-S8wv_wbr07DFdAuJLW4/exec" method="POST" target="novedadesConfirmacion">
               <label for="novedadesEmail">Tu correo electrónico</label>
               <input id="novedadesEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
-              <p class="novedades-ayuda">Al continuar, se abrirá tu aplicación de correo para que confirmes el envío.</p>
+              <label class="novedades-consentimiento">
+                <input type="checkbox" name="consentimiento" value="si" required />
+                Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja.
+              </label>
+              <div class="novedades-campo-trampa" aria-hidden="true">
+                <label for="novedadesWebsite">Dejá este campo vacío</label>
+                <input id="novedadesWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <p class="novedades-ayuda" id="novedadesMensaje" aria-live="polite"></p>
               <button class="btn btn-primary" type="submit">Quiero recibir novedades</button>
-            </form>`
+            </form>
+            <iframe name="novedadesConfirmacion" title="Confirmación de novedades" hidden></iframe>`
           );
 
           html = html.replace(
@@ -183,11 +193,14 @@
               .testimonio-salida{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
               #voces{padding:20px 0 28px!important}
               #voces details{box-shadow:0 12px 28px rgba(76,47,38,.05)}
-              .novedades-form{display:grid;gap:10px;margin-top:24px}
-              .novedades-form label{font-weight:700;color:var(--chocolate)}
-              .novedades-form input{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;color:var(--ink);font:inherit}
+              .novedades-form{display:grid;gap:12px;margin-top:24px}
+              .novedades-form>label:first-child{color:var(--chocolate);font-weight:700}
+              .novedades-form input[type="email"]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;color:var(--ink);font:inherit}
               .novedades-form input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-              .novedades-ayuda{margin:0 0 6px;color:var(--muted);font-size:13px}
+              .novedades-consentimiento{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:13px}
+              .novedades-consentimiento input{margin-top:4px}
+              .novedades-campo-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+              .novedades-ayuda{min-height:20px;margin:0;color:var(--muted);font-size:13px}
               .novedades-form button{justify-self:start;cursor:pointer}
               @media(max-width:900px){.foundation-layout{align-items:start!important}.foundation-layout>div:first-child{display:block}.testimonios{flex:none}}
               @media(max-width:620px){body{background-attachment:scroll!important}.testimonios{padding:22px}.testimonios-grid{grid-template-columns:1fr;gap:18px}.testimonio-copy{padding:16px}}
@@ -226,16 +239,10 @@
             });
           });
 
-          document.getElementById('novedadesForm')?.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const campoEmail = document.getElementById('novedadesEmail');
-            if (!campoEmail.reportValidity()) return;
-
-            const asunto = encodeURIComponent('Solicitud para recibir novedades');
-            const mensaje = encodeURIComponent(
-              `Una persona solicita recibir novedades de la Fundación. Su correo es: ${campoEmail.value.trim()}`
-            );
-            window.location.href = `mailto:fta@fundaciontanatologicaalejo.org?subject=${asunto}&body=${mensaje}`;
+          const novedadesForm = document.getElementById('novedadesForm');
+          novedadesForm?.addEventListener('submit', () => {
+            const mensaje = document.getElementById('novedadesMensaje');
+            if (mensaje) mensaje.textContent = 'Enviando tu solicitud…';
           });
 
           const audio = document.querySelector('#musicaFondo');
