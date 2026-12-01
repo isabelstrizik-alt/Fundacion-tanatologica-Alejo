@@ -13,11 +13,11 @@
       const EMAIL_FUNDACION = "fta@fundaciontanatologicaalejo.org";
 
       fetch("img/Fundacion%20alejo%20(3).txt")
-        .then((response) => {
+        .then(response => {
           if (!response.ok) throw new Error("No se pudo cargar el archivo de la página.");
           return response.text();
         })
-        .then((html) => {
+        .then(html => {
           const replacements = [
             ["data:image/jpeg;base64,(logo circular)", "img/Logo%20circular.png"],
             ["data:image/jpeg;base64,(logo fundacion)", "img/Logo%20circular.png"],
@@ -39,157 +39,96 @@
           html = html.replace('<div class="contact-item"><strong>Correo:</strong> próximamente</div>',
             `<div class="contact-item"><strong>Correo:</strong> <a href="mailto:${EMAIL_FUNDACION}">${EMAIL_FUNDACION}</a></div>`);
 
-          const formMarkup = `
+          const newsletter = `
             <form id="novedadesForm" class="novedades-form" action="${ENDPOINT_NOVEDADES}" method="post" target="novedadesFrame">
               <label for="novedadesEmail">Tu correo electrónico</label>
               <input id="novedadesEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
-              <label class="novedades-consentimiento">
-                <input type="checkbox" name="consentimiento" value="si" required />
-                Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja.
-              </label>
-              <div class="novedades-trampa" aria-hidden="true"><label for="novedadesWebsite">Dejá vacío</label><input id="novedadesWebsite" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
-              <p id="novedadesEstado" class="novedades-estado" aria-live="polite"></p>
+              <label class="novedades-consentimiento"><input type="checkbox" name="consentimiento" value="si" required /> Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja.</label>
+              <input type="hidden" name="action" value="subscribe" />
+              <div class="novedades-trampa" aria-hidden="true"><label>Dejá vacío<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
               <button id="novedadesEnviar" class="btn btn-primary" type="submit">Quiero recibir novedades</button>
             </form>
             <iframe id="novedadesFrame" name="novedadesFrame" title="Respuesta de novedades" hidden></iframe>`;
-          const buttonBlock = /<div class="actions"[^>]*>\s*<a class="btn btn-primary" href="#contacto">Quiero recibir novedades<\/a>\s*<\/div>/;
-          if (buttonBlock.test(html)) {
-            html = html.replace(buttonBlock, formMarkup);
-          } else {
-            html = html.replace(/(<h3>Recibí novedades<\/h3>[\s\S]*?<p>[\s\S]*?<\/p>)/, `$1${formMarkup}`);
-          }
 
-          const testimonialUrls = [
-            "https://www.youtube.com/watch?v=GOPABHQO6X0",
-            "https://www.youtube.com/shorts/QiHaCMtTPkM",
-            "https://www.youtube.com/watch?v=9Lody30NRxg",
-            "https://www.youtube.com/watch?v=I56PPbVTkgI",
-            "https://www.youtube.com/shorts/F08XZYzN-3A",
-            "https://www.youtube.com/watch?v=cTu1R8gRf0A",
-            "https://www.youtube.com/shorts/MKpnvCxU2zA",
-            "https://www.youtube.com/watch?v=1tHjmeY23Lc"
-          ];
-          const clipTimes = { 3: [1045, 1196], 6: [205, 355] };
-          function videoId(link) {
-            try {
-              const url = new URL(link);
-              if (url.hostname.endsWith('youtu.be')) return url.pathname.split('/').filter(Boolean)[0];
-              if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname))
-                return url.searchParams.get('v') || url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
-            } catch (_) {}
-            return null;
-          }
-          const testimonials = `<section class="testimonios" aria-labelledby="testimonios-titulo">
-            <div class="section-kicker">Testimonios</div><h2 id="testimonios-titulo">Así seguimos viviendo</h2>
-            <p>Historias de familias que encuentran maneras de seguir viviendo y llevando consigo el amor.</p>
-            <div class="testimonios-grid">${testimonialUrls.map((link, index) => {
-              const n = index + 1, id = videoId(link), clip = clipTimes[n];
-              const thumb = id ? `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : '';
-              return `<article class="testimonio-card"><div class="testimonio-portada">
-                <img src="${thumb}" alt="Portada del testimonio ${n}" loading="lazy" />
-                <span>Testimonio en video</span><button class="testimonio-play" type="button" data-id="${id || ''}" data-start="${clip?.[0] || ''}" data-end="${clip?.[1] || ''}" aria-label="Reproducir testimonio ${n}">▶</button>
-                </div><div class="testimonio-copy"><h3>Testimonio ${n}${n === 3 ? ' · Fragmento 17:25–19:56' : n === 6 ? ' · Fragmento 3:25–5:55' : ''}</h3>
-                <a href="${link}" target="_blank" rel="noopener noreferrer">Ver en YouTube ↗</a></div></article>`;
-            }).join('')}</div></section>`;
-          html = html.replace(/(<h3>Nuestra mirada<\/h3>[\s\S]*?<\/div>\s*<\/div>)(\s*<\/div>\s*<div class="team-column">)/,
-            `$1${testimonials}$2`);
+          const oldButton = /<div class="actions"[^>]*>\s*<a class="btn btn-primary" href="#contacto">Quiero recibir novedades<\/a>\s*<\/div>/;
+          if (oldButton.test(html)) html = html.replace(oldButton, newsletter);
+          else html = html.replace(/(<h3>Recibí novedades<\/h3>[\s\S]*?<p>[\s\S]*?<\/p>)/, `$1${newsletter}`);
 
-          const voices = html.match(/<section id="voces"[\s\S]*?<\/section>/);
-          if (voices) {
-            html = html.replace(voices[0], '');
-            html = html.replace(/(?=<section class="services" id="acompanamiento">)/, `${voices[0]}\n`);
-          }
+          html = html.replace("</footer>", `<div class="baja-novedades"><a href="baja.html" target="_blank" rel="noopener noreferrer">¿Querés dejar de recibir novedades? Solicitar baja</a></div></footer>`);
 
-          html = html.replace('</head>', `<style>
-            .brand-mark{padding:3px;overflow:hidden}.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:50%}.identity-logo{object-fit:contain}
+          html = html.replace("</head>", `<style>
+            .brand-mark{padding:3px;overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%}.identity-logo{object-fit:contain}
             .novedades-form{display:grid;gap:12px;margin-top:24px}.novedades-form>label:first-child{font-weight:700;color:var(--chocolate)}
             .novedades-form input[type=email]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit}
             .novedades-consentimiento{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:13px}.novedades-consentimiento input{margin-top:5px}
-            .novedades-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-estado{margin:0;color:var(--muted);font-size:13px;min-height:1em}
-            .novedades-form button{justify-self:start;cursor:pointer}.novedades-form button:disabled{opacity:.6;cursor:wait}
-            .testimonios{margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}
-            .testimonios h2{font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate);margin:0 0 10px}.testimonios>p{color:var(--muted)}
-            .testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.testimonio-card{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px}
-            .testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:#493027;color:white}.testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.testimonio-portada span{padding:16px}.testimonio-play{position:absolute;z-index:2;width:58px;height:58px;border:1px solid white;border-radius:50%;background:#4c2f26;color:white;font-size:22px;cursor:pointer}
-            .testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0}.testimonio-copy{padding:16px}.testimonio-copy h3{margin:0 0 8px;font:500 21px Georgia,serif;color:var(--chocolate)}
-            #novedadesDialog{width:min(420px,calc(100% - 32px));border:0;border-radius:18px;padding:26px;color:var(--chocolate);box-shadow:0 20px 70px #0005}#novedadesDialog::backdrop{background:#20161399}
-            #novedadesDialog h2{font:500 24px Georgia,serif;margin:0 0 10px}#novedadesDialog p{margin:0 0 20px;color:var(--muted)}#novedadesDialog button{border:0;border-radius:999px;padding:11px 20px;background:var(--chocolate);color:white;font:inherit;font-weight:700;cursor:pointer}
-            @media(max-width:620px){.testimonios-grid{grid-template-columns:1fr}.testimonios{padding:20px}}
+            .novedades-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-form button{justify-self:start;cursor:pointer}.novedades-form button:disabled{opacity:.6;cursor:wait}
+            .novedades-dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:18px;padding:26px;color:var(--chocolate);background:var(--paper);box-shadow:0 20px 70px #0005}.novedades-dialog::backdrop{background:#20161399}.novedades-dialog h2{font:500 24px Georgia,serif;margin:0 0 10px}.novedades-dialog p{margin:0 0 20px;color:var(--muted)}.novedades-dialog button{border:0;border-radius:999px;padding:11px 20px;background:var(--chocolate);color:white;font:inherit;font-weight:700;cursor:pointer}
+            .baja-novedades{padding:10px 16px 24px;text-align:center;font-size:11px;color:var(--muted)}.baja-novedades a{color:inherit;text-decoration:underline;text-underline-offset:3px}
           </style></head>`);
 
           document.open();
           document.write(html);
           document.close();
 
-          const dialog = document.createElement('dialog');
-          dialog.id = 'novedadesDialog';
-          dialog.setAttribute('aria-labelledby', 'novedadesDialogTitle');
-          dialog.innerHTML = '<h2 id="novedadesDialogTitle">Solicitud de novedades</h2><p id="novedadesDialogText"></p><button type="button" id="novedadesDialogClose">Cerrar</button>';
+          const dialog = document.createElement("dialog");
+          dialog.className = "novedades-dialog";
+          dialog.innerHTML = `<h2 id="novedadesTitulo">Solicitud de novedades</h2><p id="novedadesTexto"></p><button type="button" id="novedadesCerrar">Cerrar</button>`;
           document.body.appendChild(dialog);
-          const form = document.getElementById('novedadesForm');
-          const frame = document.getElementById('novedadesFrame');
-          const status = document.getElementById('novedadesEstado');
-          const submit = document.getElementById('novedadesEnviar');
-          let timer;
-          function closeNotice() {
-            dialog.close();
+
+          const form = document.getElementById("novedadesForm");
+          const frame = document.getElementById("novedadesFrame");
+          const submit = document.getElementById("novedadesEnviar");
+          let timeout;
+
+          function closeDialog() {
+            if (dialog.open) dialog.close();
             form?.reset();
-            if (status) status.textContent = '';
-            if (submit) { submit.disabled = false; submit.textContent = 'Quiero recibir novedades'; }
+            if (submit) { submit.disabled = false; submit.textContent = "Quiero recibir novedades"; }
           }
-          document.getElementById('novedadesDialogClose').addEventListener('click', closeNotice);
-          dialog.addEventListener('click', event => { if (event.target === dialog) closeNotice(); });
-          form?.addEventListener('submit', () => {
-            status.textContent = 'Enviando solicitud…';
+
+          document.getElementById("novedadesCerrar").addEventListener("click", closeDialog);
+          dialog.addEventListener("click", event => { if (event.target === dialog) closeDialog(); });
+
+          form?.addEventListener("submit", () => {
             submit.disabled = true;
-            submit.textContent = 'Enviando…';
-            clearTimeout(timer);
-            timer = setTimeout(() => {
+            submit.textContent = "Enviando…";
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
               submit.disabled = false;
-              submit.textContent = 'Quiero recibir novedades';
-              status.textContent = 'No recibimos confirmación del servidor. Verificá el despliegue de Apps Script y probá otra vez.';
+              submit.textContent = "Quiero recibir novedades";
+              document.getElementById("novedadesTitulo").textContent = "No recibimos confirmación";
+              document.getElementById("novedadesTexto").textContent = "Revisá el despliegue de Apps Script y volvé a intentarlo.";
+              dialog.showModal();
             }, 20000);
           });
-          window.addEventListener('message', event => {
-            if (event.source !== frame?.contentWindow || event.data?.type !== 'fta-novedades') return;
-            clearTimeout(timer);
+
+          window.addEventListener("message", event => {
+            if (event.source !== frame?.contentWindow || event.data?.type !== "fta-novedades") return;
+            clearTimeout(timeout);
             const messages = {
-              registrado: 'Tu correo quedó registrado para recibir novedades.',
-              duplicado: 'Este correo ya estaba registrado para recibir novedades.',
-              invalido: 'Ingresá un correo electrónico válido.',
-              consentimiento: 'Aceptá recibir novedades para enviar la solicitud.',
-              error: `No se pudo registrar la solicitud. Escribinos a ${EMAIL_FUNDACION}.`,
-              spam: 'No se pudo procesar la solicitud. Revisá los datos e intentá nuevamente.'
+              registrado: "Tu solicitud fue enviada y tu correo quedó registrado para recibir novedades.",
+              duplicado: "Este correo ya está registrado para recibir novedades.",
+              invalido: "Ingresá un correo electrónico válido.",
+              consentimiento: "Aceptá recibir novedades para continuar.",
+              eliminadobaja: "Tu correo fue eliminado de la lista de novedades.",
+              no_encontrado: "Ese correo no figura en la lista de novedades.",
+              error: `No se pudo completar la solicitud. Escribinos a ${EMAIL_FUNDACION}.`
             };
-            const text = messages[event.data.estado] || messages.error;
-            document.getElementById('novedadesDialogText').textContent = text;
-            status.textContent = '';
+            document.getElementById("novedadesTitulo").textContent = event.data.estado === "registrado" ? "Solicitud enviada" : "Aviso";
+            document.getElementById("novedadesTexto").textContent = messages[event.data.estado] || messages.error;
             dialog.showModal();
+            submit.disabled = false;
+            submit.textContent = "Quiero recibir novedades";
           });
-          document.querySelectorAll('.testimonio-portada img').forEach(image => {
-            image.addEventListener('error', () => { image.hidden = true; });
-            image.addEventListener('load', () => { image.nextElementSibling.hidden = true; });
-          });
-          document.querySelectorAll('.testimonio-play').forEach(button => {
-            button.addEventListener('click', () => {
-              if (!button.dataset.id) return;
-              const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
-              if (button.dataset.start) { params.set('start', button.dataset.start); params.set('end', button.dataset.end); }
-              const iframe = document.createElement('iframe');
-              iframe.className = 'testimonio-video';
-              iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(button.dataset.id)}?${params}`;
-              iframe.title = button.closest('.testimonio-card').querySelector('h3').textContent;
-              iframe.allow = 'accelerometer; autoplay; encrypted-media; fullscreen; picture-in-picture';
-              iframe.allowFullscreen = true;
-              button.closest('.testimonio-portada').replaceChildren(iframe);
-            });
-          });
-          const audio = document.querySelector('#musicaFondo');
-          const audioSource = audio?.querySelector('source');
-          if (audioSource) audioSource.src = 'img/Disturbed%20%20-%20The%20Sound%20Of%20Silence%20(Official%20Music%20Video)%20%5B4K%20UPGRADE%5D%20-%20Disturbed.mp3';
-          if (audio) { audio.loop = true; audio.preload = 'auto'; audio.load(); }
+
+          const audio = document.querySelector("#musicaFondo");
+          const source = audio?.querySelector("source");
+          if (source) source.src = "img/Disturbed%20%20-%20The%20Sound%20Of%20Silence%20(Official%20Music%20Video)%20%5B4K%20UPGRADE%5D%20-%20Disturbed.mp3";
+          if (audio) { audio.loop = true; audio.preload = "auto"; audio.load(); }
         })
-        .catch((error) => { document.getElementById('status').textContent = error.message; });
+        .catch(error => {
+          document.getElementById("status").textContent = error.message;
+        });
     </script>
   </body>
 </html>
