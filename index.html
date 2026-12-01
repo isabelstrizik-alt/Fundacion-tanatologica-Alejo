@@ -21,11 +21,11 @@
       "https://www.youtube.com/shorts/MKpnvCxU2zA",
       "https://www.youtube.com/watch?v=1tHjmeY23Lc"
     ];
-    const videoClips = { 3: [1045, 1196], 6: [205, 355] };
+    const clips = { 3: [1045, 1196], 6: [205, 355] };
 
-    function obtenerYoutubeId(enlace) {
+    function getYoutubeId(link) {
       try {
-        const url = new URL(enlace);
+        const url = new URL(link);
         if (url.hostname.endsWith("youtu.be")) return url.pathname.split("/").filter(Boolean)[0];
         if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname)) {
           return url.searchParams.get("v") || url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
@@ -34,19 +34,13 @@
       return null;
     }
 
-    function escaparHTML(valor) {
-      return String(valor).replace(/[&<>"']/g, caracter => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
-      }[caracter]));
-    }
-
     fetch("img/Fundacion%20alejo%20(3).txt")
       .then(response => {
         if (!response.ok) throw new Error("No se pudo cargar el archivo de la página.");
         return response.text();
       })
       .then(html => {
-        const reemplazos = [
+        const imageReplacements = [
           ["data:image/jpeg;base64,(logo circular)", "img/Logo%20circular.png"],
           ["data:image/jpeg;base64,(logo fundacion)", "img/Logo%20circular.png"],
           ["data:image/png;base64,(Foto Isabel Elisa Strik)", "img/Isabel%20Elisa%20Strizik.png"],
@@ -54,7 +48,7 @@
           ["data:image/png;base64,(foto Denis Bulan)", "img/Denis%20Bulan.png"],
           ["data:image/png;base64,)foto Alejo)", "img/Alejo.png"]
         ];
-        for (const [original, reemplazo] of reemplazos) html = html.split(original).join(reemplazo);
+        for (const [from, to] of imageReplacements) html = html.split(from).join(to);
 
         html = html.replace('<div class="brand-mark">A</div>',
           '<div class="brand-mark"><img src="img/Logo%20circular.png" alt="Logo de Fundación Tanatológica Alejo" /></div>');
@@ -65,86 +59,91 @@
         html = html.replace('<div class="contact-item"><strong>Correo:</strong> próximamente</div>',
           `<div class="contact-item"><strong>Correo:</strong> <a href="mailto:${EMAIL_FUNDACION}">${EMAIL_FUNDACION}</a></div>`);
 
-        const newsletterActions = `
+        const contactFormActions = `
           <div class="newsletter-actions">
-            <button type="button" class="btn btn-primary" id="abrirAlta">Quiero recibir novedades</button>
-            <button type="button" class="newsletter-unsubscribe-link" id="abrirBajaDesdeContacto">Quiero desuscribirme</button>
+            <button type="button" class="btn btn-primary" id="openSubscribe">Quiero recibir novedades</button>
           </div>`;
-        const oldAction = /<div class="actions" style="margin-top:24px">[\s\S]*?<\/div>/;
-        if (oldAction.test(html)) html = html.replace(oldAction, newsletterActions);
+        html = html.replace(/<div class="actions" style="margin-top:24px">[\s\S]*?<\/div>/, contactFormActions);
 
-        const videoSection = `
-          <section class="testimonios" aria-labelledby="testimoniosTitulo">
+        const testimonialSection = `
+          <section class="testimonios" aria-labelledby="testimonios-title">
             <div class="section-kicker">Testimonios</div>
-            <h2 class="testimonios-titulo" id="testimoniosTitulo">Así seguimos viviendo</h2>
+            <h2 class="testimonios-title" id="testimonios-title">Así seguimos viviendo</h2>
             <p>Historias de familias que encuentran maneras de seguir viviendo y llevando consigo el amor.</p>
-            <div class="testimonios-grid">${videoLinks.map((enlace, index) => {
-              const numero = index + 1;
-              const id = obtenerYoutubeId(enlace);
-              const clip = videoClips[numero];
-              const portada = id ? `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : "";
-              const detalle = numero === 3 ? " · Fragmento 17:25–19:56" : numero === 6 ? " · Fragmento 3:25–5:55" : "";
+            <div class="testimonios-grid">${videoLinks.map((link, index) => {
+              const n = index + 1;
+              const id = getYoutubeId(link);
+              const clip = clips[n];
+              const thumb = id ? `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : "";
+              const suffix = n === 3 ? " · Fragmento 17:25–19:56" : n === 6 ? " · Fragmento 3:25–5:55" : "";
               return `<article class="testimonio-card"><div class="testimonio-portada">
-                <img src="${portada}" alt="Portada del testimonio ${numero}" loading="lazy" decoding="async" />
+                <img src="${thumb}" alt="Portada del testimonio ${n}" loading="lazy" />
                 <span>Testimonio en video</span>
-                <button class="testimonio-play" type="button" data-id="${id || ""}" data-start="${clip?.[0] || ""}" data-end="${clip?.[1] || ""}" aria-label="Reproducir testimonio ${numero}">▶</button>
-                </div><div class="testimonio-copy"><h3>Testimonio ${numero}${detalle}</h3>
-                <a href="${escaparHTML(enlace)}" target="_blank" rel="noopener noreferrer">Ver en YouTube ↗</a></div></article>`;
+                <button class="testimonio-play" type="button" data-id="${id || ""}" data-start="${clip?.[0] || ""}" data-end="${clip?.[1] || ""}" aria-label="Reproducir testimonio ${n}">▶</button>
+                </div><div class="testimonio-copy"><h3>Testimonio ${n}${suffix}</h3>
+                <a href="${link}" target="_blank" rel="noopener noreferrer">Ver en YouTube ↗</a></div></article>`;
             }).join("")}</div>
           </section>`;
         html = html.replace(/(<h3>Nuestra mirada<\/h3>[\s\S]*?<\/div>\s*<\/div>)(\s*<\/div>\s*<div class="team-column">)/,
-          `$1${videoSection}$2`);
+          `$1${testimonialSection}$2`);
 
-        const unsubscribeFooter = `<div class="baja-novedades"><a href="#desuscripcion" id="abrirBajaFooter">¿Querés dejar de recibir novedades? Solicitar baja</a></div>`;
+        const unsubscribeFooter = `
+          <div class="newsletter-footer">
+            <span>¿Querés dejar de recibir novedades?</span>
+            <button type="button" id="openUnsubscribe"><strong>Desuscribirme</strong></button>
+          </div>`;
         html = html.replace("</footer>", `${unsubscribeFooter}</footer>`);
 
-        const dialogMarkup = `
-          <dialog id="newsletterDialog" class="newsletter-dialog" aria-labelledby="newsletterDialogTitle">
-            <div class="newsletter-dialog-head">
-              <div><p class="newsletter-kicker">Fundación Tanatológica Alejo</p><h2 id="newsletterDialogTitle">Novedades</h2></div>
-              <button type="button" id="cerrarNewsletter" class="newsletter-close" aria-label="Cerrar">×</button>
+        const modalMarkup = `
+          <dialog id="newsletterDialog" class="newsletter-dialog" aria-labelledby="newsletterTitle">
+            <div class="newsletter-heading">
+              <div><p class="newsletter-kicker">Fundación Tanatológica Alejo</p><h2 id="newsletterTitle">Recibí novedades</h2></div>
+              <button type="button" id="closeNewsletter" class="newsletter-close" aria-label="Cerrar">×</button>
             </div>
             <div class="newsletter-tabs" role="tablist" aria-label="Opciones de novedades">
-              <button type="button" class="newsletter-tab active" id="tabAlta" role="tab" aria-selected="true">Suscribirme</button>
-              <button type="button" class="newsletter-tab" id="tabBaja" role="tab" aria-selected="false">Desuscribirme</button>
+              <button type="button" class="newsletter-tab active" id="subscribeTab" role="tab" aria-selected="true">Suscribirme</button>
+              <button type="button" class="newsletter-tab" id="unsubscribeTab" role="tab" aria-selected="false">Desuscribirme</button>
             </div>
-            <section id="panelAlta" class="newsletter-panel">
+            <section id="subscribePanel" class="newsletter-panel">
               <p>Recibí información sobre charlas, encuentros, podcast y actividades de la Fundación.</p>
-              <form id="altaForm" action="${ENDPOINT_NOVEDADES}" method="post" target="newsletterFrame">
-                <label for="altaEmail">Tu correo electrónico</label>
-                <input id="altaEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
-                <label class="newsletter-consent"><input type="checkbox" name="consentimiento" value="si" required /> Acepto recibir novedades y entiendo que puedo solicitar la baja.</label>
+              <form id="subscribeForm" action="${ENDPOINT_NOVEDADES}" method="post" target="newsletterFrame">
+                <label for="subscribeEmail">Tu correo electrónico</label>
+                <input id="subscribeEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
+                <label class="newsletter-consent"><input type="checkbox" name="consentimiento" value="si" required /> Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja.</label>
                 <input type="hidden" name="action" value="subscribe" />
-                <div class="newsletter-honeypot" aria-hidden="true"><label>Dejá vacío<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+                <input type="hidden" name="requestId" value="" />
+                <div class="newsletter-trap" aria-hidden="true"><label>Dejá vacío<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
                 <button class="btn btn-primary newsletter-submit" type="submit">Quiero recibir novedades</button>
               </form>
             </section>
-            <section id="panelBaja" class="newsletter-panel" hidden>
+            <section id="unsubscribePanel" class="newsletter-panel" hidden>
               <p>Ingresá el correo electrónico que usaste para recibir novedades. Lo eliminaremos de la lista.</p>
-              <form id="bajaForm" action="${ENDPOINT_NOVEDADES}" method="post" target="newsletterFrame">
-                <label for="bajaEmail">Correo electrónico</label>
-                <input id="bajaEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
+              <form id="unsubscribeForm" action="${ENDPOINT_NOVEDADES}" method="post" target="newsletterFrame">
+                <label for="unsubscribeEmail">Correo electrónico</label>
+                <input id="unsubscribeEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
                 <input type="hidden" name="action" value="unsubscribe" />
                 <input type="hidden" name="confirmarBaja" value="si" />
-                <div class="newsletter-honeypot" aria-hidden="true"><label>Dejá vacío<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
-                <button class="btn btn-primary newsletter-submit" type="submit">Confirmar desuscripción</button>
+                <input type="hidden" name="requestId" value="" />
+                <div class="newsletter-trap" aria-hidden="true"><label>Dejá vacío<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+                <button class="btn btn-primary newsletter-submit" type="submit">Desuscribirme</button>
               </form>
             </section>
             <p id="newsletterStatus" class="newsletter-status" role="status" aria-live="polite"></p>
           </dialog>
+          <div id="newsletterToast" class="newsletter-toast" role="status" aria-live="polite"></div>
           <iframe id="newsletterFrame" name="newsletterFrame" title="Respuesta de novedades" hidden></iframe>`;
-        html = html.replace("</body>", `${dialogMarkup}</body>`);
+        html = html.replace("</body>", `${modalMarkup}</body>`);
 
         html = html.replace("</head>", `<style>
           .brand-mark{padding:3px;overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%}.identity-logo{object-fit:contain}
-          .newsletter-actions{display:grid;justify-items:start;gap:12px;margin-top:24px}.newsletter-unsubscribe-link,.baja-novedades a{border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}.newsletter-unsubscribe-link{font-size:12px;color:var(--muted);padding:0}
-          .baja-novedades{padding:10px 16px 24px;text-align:center;font-size:11px;color:#d9ccc4}.baja-novedades a{color:inherit}
-          .newsletter-dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 32px);overflow:auto;border:0;border-radius:22px;padding:26px;background:var(--paper);color:var(--chocolate);box-shadow:0 24px 80px rgba(32,22,19,.35)}
-          .newsletter-dialog::backdrop{background:rgba(32,22,19,.62);backdrop-filter:blur(2px)}.newsletter-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.newsletter-kicker{margin:0 0 5px;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.newsletter-dialog h2{margin:0;font:500 28px/1.2 Georgia,serif}.newsletter-close{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--chocolate);font-size:24px;line-height:1;cursor:pointer}
-          .newsletter-tabs{display:flex;gap:8px;margin:22px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}.newsletter-tab{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--chocolate);font:inherit;font-size:13px;cursor:pointer}.newsletter-tab.active{background:var(--chocolate);color:white;border-color:var(--chocolate)}
-          .newsletter-panel>p{margin:0 0 16px;color:var(--muted);font-size:14px}.newsletter-panel form{display:grid;gap:12px}.newsletter-panel form>label:first-child{font-size:14px;font-weight:700}.newsletter-panel input[type=email]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--chocolate);font:inherit}.newsletter-consent{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:12px}.newsletter-consent input{margin-top:4px}.newsletter-submit{justify-self:start;cursor:pointer}.newsletter-submit:disabled{opacity:.6;cursor:wait}.newsletter-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.newsletter-status{min-height:1.4em;margin:15px 0 0;color:var(--muted);font-size:13px}
-          .testimonios{margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}.testimonios-titulo{margin:0 0 10px;font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate)}.testimonios>p{color:var(--muted)}.testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.testimonio-card{overflow:hidden;background:white;border:1px solid var(--line);border-radius:20px}.testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:#493027;color:white}.testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.testimonio-portada span{padding:16px}.testimonio-play{position:absolute;z-index:2;width:58px;height:58px;border:1px solid white;border-radius:50%;background:#4c2f26;color:white;font-size:22px;cursor:pointer}.testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0}.testimonio-copy{padding:16px}.testimonio-copy h3{margin:0 0 8px;font:500 21px Georgia,serif;color:var(--chocolate)}
-          @media(max-width:620px){.newsletter-dialog{padding:22px}.testimonios-grid{grid-template-columns:1fr}.testimonios{padding:20px}}
+          .newsletter-actions{display:flex;gap:12px;margin-top:24px}.newsletter-footer{display:flex;justify-content:center;align-items:center;gap:5px;padding:12px 16px 24px;color:#d9ccc4;font-size:11px}.newsletter-footer button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+          .newsletter-dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 32px);overflow:auto;border:0;border-radius:22px;padding:26px;background:var(--paper);color:var(--chocolate);box-shadow:0 24px 80px #20161359}.newsletter-dialog::backdrop{background:#20161399;backdrop-filter:blur(2px)}
+          .newsletter-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.newsletter-kicker{margin:0 0 5px;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.newsletter-dialog h2{margin:0;font:500 28px/1.2 Georgia,serif}.newsletter-close{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--chocolate);font-size:24px;line-height:1;cursor:pointer}
+          .newsletter-tabs{display:flex;gap:8px;margin:22px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}.newsletter-tab{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--chocolate);font:inherit;font-size:13px;cursor:pointer}.newsletter-tab.active{border-color:var(--chocolate);background:var(--chocolate);color:#fff}
+          .newsletter-panel>p{margin:0 0 16px;color:var(--muted);font-size:14px}.newsletter-panel form{display:grid;gap:12px}.newsletter-panel form>label:first-child{font-size:14px;font-weight:700}.newsletter-panel input[type=email]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--chocolate);font:inherit}.newsletter-consent{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:12px}.newsletter-consent input{margin-top:4px}.newsletter-submit{justify-self:start;cursor:pointer}.newsletter-submit:disabled{opacity:.6;cursor:wait}.newsletter-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.newsletter-status{min-height:1.4em;margin:15px 0 0;color:var(--muted);font-size:13px}
+          .newsletter-toast{position:fixed;z-index:100;right:20px;bottom:20px;max-width:min(420px,calc(100vw - 32px));padding:14px 18px;border:1px solid #d8c08d;border-radius:14px;background:#4c2f26;color:#fffaf3;box-shadow:0 12px 35px #20161344;font-size:14px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.newsletter-toast.visible{opacity:1;transform:translateY(0)}
+          .testimonios{margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}.testimonios-title{margin:0 0 10px;font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate)}.testimonios>p{color:var(--muted)}.testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.testimonio-card{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px}.testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:#493027;color:#fff}.testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.testimonio-portada span{padding:16px}.testimonio-play{position:absolute;z-index:2;width:58px;height:58px;border:1px solid white;border-radius:50%;background:#4c2f26;color:white;font-size:22px;cursor:pointer}.testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0}.testimonio-copy{padding:16px}.testimonio-copy h3{margin:0 0 8px;font:500 21px Georgia,serif;color:var(--chocolate)}
+          @media(max-width:620px){.newsletter-dialog{padding:22px}.testimonios-grid{grid-template-columns:1fr}.testimonios{padding:20px}.newsletter-footer{flex-wrap:wrap}}
         </style></head>`);
 
         document.open();
@@ -152,92 +151,113 @@
         document.close();
 
         const dialog = document.getElementById("newsletterDialog");
-        const frame = document.getElementById("newsletterFrame");
         const status = document.getElementById("newsletterStatus");
-        const altaForm = document.getElementById("altaForm");
-        const bajaForm = document.getElementById("bajaForm");
-        const tabAlta = document.getElementById("tabAlta");
-        const tabBaja = document.getElementById("tabBaja");
-        const panelAlta = document.getElementById("panelAlta");
-        const panelBaja = document.getElementById("panelBaja");
+        const toast = document.getElementById("newsletterToast");
+        const subscribeForm = document.getElementById("subscribeForm");
+        const unsubscribeForm = document.getElementById("unsubscribeForm");
+        const subscribePanel = document.getElementById("subscribePanel");
+        const unsubscribePanel = document.getElementById("unsubscribePanel");
+        const subscribeTab = document.getElementById("subscribeTab");
+        const unsubscribeTab = document.getElementById("unsubscribeTab");
         let pendingForm = null;
-        let timeoutId;
+        let requestTimer = null;
+        let toastTimer = null;
 
-        function mostrarModo(mode) {
-          const isSubscribe = mode === "subscribe";
-          panelAlta.hidden = !isSubscribe;
-          panelBaja.hidden = isSubscribe;
-          tabAlta.classList.toggle("active", isSubscribe);
-          tabBaja.classList.toggle("active", !isSubscribe);
-          tabAlta.setAttribute("aria-selected", String(isSubscribe));
-          tabBaja.setAttribute("aria-selected", String(!isSubscribe));
-          status.textContent = "";
-          document.getElementById("newsletterDialogTitle").textContent = isSubscribe ? "Recibí novedades" : "Desuscribirme";
+        function toastMessage(message, isError = false) {
+          toast.textContent = message;
+          toast.classList.toggle("error", isError);
+          toast.classList.add("visible");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toast.classList.remove("visible"), 5000);
         }
 
-        function abrirDialog(mode) {
-          mostrarModo(mode);
+        function setMode(mode) {
+          const isSubscribe = mode === "subscribe";
+          subscribePanel.hidden = !isSubscribe;
+          unsubscribePanel.hidden = isSubscribe;
+          subscribeTab.classList.toggle("active", isSubscribe);
+          unsubscribeTab.classList.toggle("active", !isSubscribe);
+          subscribeTab.setAttribute("aria-selected", String(isSubscribe));
+          unsubscribeTab.setAttribute("aria-selected", String(!isSubscribe));
+          document.getElementById("newsletterTitle").textContent = isSubscribe ? "Recibí novedades" : "Desuscribirme";
+          status.textContent = "";
+        }
+
+        function openDialog(mode) {
+          setMode(mode);
           if (!dialog.open) dialog.showModal();
         }
 
-        function cerrarDialog() {
-          if (dialog.open) dialog.close();
-          altaForm.reset();
-          bajaForm.reset();
-          status.textContent = "";
-          pendingForm = null;
+        function resetSubmitButtons() {
           document.querySelectorAll(".newsletter-submit").forEach(button => {
             button.disabled = false;
-            button.textContent = button.form === altaForm ? "Quiero recibir novedades" : "Confirmar desuscripción";
+            button.textContent = button.form === subscribeForm ? "Quiero recibir novedades" : "Desuscribirme";
           });
         }
 
-        document.getElementById("abrirAlta")?.addEventListener("click", () => abrirDialog("subscribe"));
-        document.getElementById("abrirBajaDesdeContacto")?.addEventListener("click", () => abrirDialog("unsubscribe"));
-        document.getElementById("abrirBajaFooter")?.addEventListener("click", event => {
-          event.preventDefault();
-          abrirDialog("unsubscribe");
-        });
-        tabAlta.addEventListener("click", () => mostrarModo("subscribe"));
-        tabBaja.addEventListener("click", () => mostrarModo("unsubscribe"));
-        document.getElementById("cerrarNewsletter").addEventListener("click", cerrarDialog);
-        dialog.addEventListener("click", event => { if (event.target === dialog) cerrarDialog(); });
+        function closeDialog() {
+          if (dialog.open) dialog.close();
+          subscribeForm.reset();
+          unsubscribeForm.reset();
+          status.textContent = "";
+          pendingForm = null;
+          clearTimeout(requestTimer);
+          resetSubmitButtons();
+        }
 
-        [altaForm, bajaForm].forEach(form => form.addEventListener("submit", () => {
-          pendingForm = form;
-          status.textContent = "Enviando solicitud…";
-          const button = form.querySelector("button[type=submit]");
-          button.disabled = true;
-          button.textContent = "Enviando…";
-          clearTimeout(timeoutId);
-          timeoutId = setTimeout(() => {
-            button.disabled = false;
-            button.textContent = form === altaForm ? "Quiero recibir novedades" : "Confirmar desuscripción";
-            status.textContent = "No recibimos confirmación del servidor. Verificá que Apps Script esté publicado con la versión actualizada.";
-          }, 20000);
-        }));
+        document.getElementById("openSubscribe")?.addEventListener("click", () => openDialog("subscribe"));
+        document.getElementById("openUnsubscribe")?.addEventListener("click", () => openDialog("unsubscribe"));
+        subscribeTab.addEventListener("click", () => setMode("subscribe"));
+        unsubscribeTab.addEventListener("click", () => setMode("unsubscribe"));
+        document.getElementById("closeNewsletter").addEventListener("click", closeDialog);
+        dialog.addEventListener("click", event => { if (event.target === dialog) closeDialog(); });
+
+        [subscribeForm, unsubscribeForm].forEach(form => {
+          form.addEventListener("submit", () => {
+            pendingForm = form;
+            const requestId = globalThis.crypto?.randomUUID
+              ? crypto.randomUUID()
+              : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            form.elements.requestId.value = requestId;
+            form.dataset.requestId = requestId;
+            status.textContent = "Enviando solicitud…";
+            const button = form.querySelector("button[type=submit]");
+            button.disabled = true;
+            button.dataset.originalText = button.textContent;
+            button.textContent = "Enviando…";
+            clearTimeout(requestTimer);
+            requestTimer = setTimeout(() => {
+              button.disabled = false;
+              button.textContent = button.dataset.originalText;
+              status.textContent = "No llegó la respuesta de Apps Script. La solicitud puede no haberse procesado; verificá la implementación activa antes de volver a enviarla.";
+            }, 20000);
+          });
+        });
 
         window.addEventListener("message", event => {
-          if (event.source !== frame.contentWindow || event.data?.type !== "fta-novedades") return;
-          clearTimeout(timeoutId);
+          const data = event.data;
+          if (!data || data.type !== "fta-novedades" || !pendingForm) return;
+          if (!data.requestId || data.requestId !== pendingForm.dataset.requestId) return;
+
+          clearTimeout(requestTimer);
           const messages = {
-            registrado: "Solicitud enviada. Tu correo quedó registrado para recibir novedades.",
-            duplicado: "Este correo ya está registrado para recibir novedades.",
-            eliminadobaja: "Desuscripción completada. El correo fue eliminado de la lista.",
-            eliminado: "Desuscripción completada. El correo fue eliminado de la lista.",
+            registrado: "La suscripción se realizó con éxito.",
+            duplicado: "Ese correo ya está registrado para recibir novedades.",
+            eliminadobaja: "La desuscripción se realizó con éxito y el correo fue eliminado de la lista.",
+            eliminado: "La desuscripción se realizó con éxito y el correo fue eliminado de la lista.",
             no_encontrado: "Ese correo no aparece en la lista de novedades.",
             invalido: "Ingresá un correo electrónico válido.",
-            consentimiento: "No se pudo validar la autorización de la solicitud.",
-            spam: "No se pudo procesar la solicitud. Revisá los datos e intentá otra vez.",
+            consentimiento: "Aceptá la autorización para continuar.",
+            spam: "No se pudo procesar la solicitud. Revisá los datos.",
             error: `No se pudo completar la solicitud. Escribinos a ${EMAIL_FUNDACION}.`
           };
-          status.textContent = messages[event.data.estado] || messages.error;
-          if (pendingForm) {
-            const button = pendingForm.querySelector("button[type=submit]");
-            button.disabled = false;
-            button.textContent = pendingForm === altaForm ? "Quiero recibir novedades" : "Confirmar desuscripción";
-            if (["registrado", "eliminadobaja", "eliminado"].includes(event.data.estado)) pendingForm.reset();
-          }
+          const success = ["registrado", "eliminadobaja", "eliminado"].includes(data.estado);
+          const message = messages[data.estado] || messages.error;
+          pendingForm.reset();
+          resetSubmitButtons();
+          status.textContent = "";
+          toastMessage(message, !success);
+          pendingForm = null;
         });
 
         document.querySelectorAll(".testimonio-portada img").forEach(image => {
@@ -248,10 +268,7 @@
           button.addEventListener("click", () => {
             if (!button.dataset.id) return;
             const params = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0" });
-            if (button.dataset.start) {
-              params.set("start", button.dataset.start);
-              params.set("end", button.dataset.end);
-            }
+            if (button.dataset.start) { params.set("start", button.dataset.start); params.set("end", button.dataset.end); }
             const player = document.createElement("iframe");
             player.className = "testimonio-video";
             player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(button.dataset.id)}?${params}`;
