@@ -9,13 +9,16 @@
   <body>
     <p id="status">Cargando Fundación Tanatológica Alejo…</p>
     <script>
+      const ENDPOINT_NOVEDADES = "https://script.google.com/macros/s/AKfycbzt8PIkO1prG2z4xwMEIZHYtzJOHQEdE5--Oe0iGaD4zzQg-S8wv_wbr07DFdAuJLW4/exec";
+      const EMAIL_FUNDACION = "fta@fundaciontanatologicaalejo.org";
+
       fetch("img/Fundacion%20alejo%20(3).txt")
         .then((response) => {
           if (!response.ok) throw new Error("No se pudo cargar el archivo de la página.");
           return response.text();
         })
         .then((html) => {
-          const imageLinks = [
+          const replacements = [
             ["data:image/jpeg;base64,(logo circular)", "img/Logo%20circular.png"],
             ["data:image/jpeg;base64,(logo fundacion)", "img/Logo%20circular.png"],
             ["data:image/png;base64,(Foto Isabel Elisa Strik)", "img/Isabel%20Elisa%20Strizik.png"],
@@ -23,51 +26,40 @@
             ["data:image/png;base64,(foto Denis Bulan)", "img/Denis%20Bulan.png"],
             ["data:image/png;base64,)foto Alejo)", "img/Alejo.png"]
           ];
-          for (const [placeholder, path] of imageLinks) html = html.split(placeholder).join(path);
+          for (const [from, to] of replacements) html = html.split(from).join(to);
 
           html = html.replace(
             '<div class="brand-mark">A</div>',
             '<div class="brand-mark"><img src="img/Logo%20circular.png" alt="Logo de Fundación Tanatológica Alejo" /></div>'
           );
-          html = html.replace(
-            /<svg class="identity-logo"[\s\S]*?<\/svg>/,
-            '<img class="identity-logo" src="img/Logo%20circular.png" alt="Logo de Fundación Tanatológica Alejo" />'
-          );
-          html = html.replace(
-            '<div class="contact-item"><strong>WhatsApp:</strong> próximamente</div>',
-            '<div class="contact-item"><strong>WhatsApp:</strong> <a href="https://wa.me/5493644409611" target="_blank" rel="noopener noreferrer">+54 9 3644 409611</a></div>'
-          );
-          html = html.replace(
-            '<div class="contact-item"><strong>Correo:</strong> próximamente</div>',
-            '<div class="contact-item"><strong>Correo:</strong> <a href="mailto:fta@fundaciontanatologicaalejo.org">fta@fundaciontanatologicaalejo.org</a></div>'
-          );
+          html = html.replace(/<svg class="identity-logo"[\s\S]*?<\/svg>/,
+            '<img class="identity-logo" src="img/Logo%20circular.png" alt="Logo de Fundación Tanatológica Alejo" />');
+          html = html.replace('<div class="contact-item"><strong>WhatsApp:</strong> próximamente</div>',
+            '<div class="contact-item"><strong>WhatsApp:</strong> <a href="https://wa.me/5493644409611" target="_blank" rel="noopener noreferrer">+54 9 3644 409611</a></div>');
+          html = html.replace('<div class="contact-item"><strong>Correo:</strong> próximamente</div>',
+            `<div class="contact-item"><strong>Correo:</strong> <a href="mailto:${EMAIL_FUNDACION}">${EMAIL_FUNDACION}</a></div>`);
 
-          const newsletterForm = `
-            <form id="novedadesForm" class="novedades-form"
-              action="https://script.google.com/macros/s/AKfycbzt8PIkO1prG2z4xwMEIZHYtzJOHQEdE5--Oe0iGaD4zzQg-S8wv_wbr07DFdAuJLW4/exec"
-              method="POST" target="_blank">
+          const formMarkup = `
+            <form id="novedadesForm" class="novedades-form" action="${ENDPOINT_NOVEDADES}" method="post" target="novedadesFrame">
               <label for="novedadesEmail">Tu correo electrónico</label>
-              <input id="novedadesEmail" name="email" type="email" autocomplete="email"
-                placeholder="nombre@ejemplo.com" required />
+              <input id="novedadesEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
               <label class="novedades-consentimiento">
                 <input type="checkbox" name="consentimiento" value="si" required />
                 Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja.
               </label>
-              <div class="novedades-campo-trampa" aria-hidden="true">
-                <label for="novedadesWebsite">Dejá este campo vacío</label>
-                <input id="novedadesWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
-              </div>
-              <p class="novedades-ayuda" id="novedadesMensaje" aria-live="polite"></p>
-              <button class="btn btn-primary" type="submit">Quiero recibir novedades</button>
-            </form>`;
-          const bloqueBotonNovedades = /<div class="actions" style="margin-top:24px">[\s\S]*?<\/div>/;
-          if (bloqueBotonNovedades.test(html)) {
-            html = html.replace(bloqueBotonNovedades, newsletterForm);
+              <div class="novedades-trampa" aria-hidden="true"><label for="novedadesWebsite">Dejá vacío</label><input id="novedadesWebsite" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+              <p id="novedadesEstado" class="novedades-estado" aria-live="polite"></p>
+              <button id="novedadesEnviar" class="btn btn-primary" type="submit">Quiero recibir novedades</button>
+            </form>
+            <iframe id="novedadesFrame" name="novedadesFrame" title="Respuesta de novedades" hidden></iframe>`;
+          const buttonBlock = /<div class="actions"[^>]*>\s*<a class="btn btn-primary" href="#contacto">Quiero recibir novedades<\/a>\s*<\/div>/;
+          if (buttonBlock.test(html)) {
+            html = html.replace(buttonBlock, formMarkup);
           } else {
-            html = html.replace(/(<h3>Recibí novedades<\/h3>[\s\S]*?<p>[\s\S]*?<\/p>)/, `$1${newsletterForm}`);
+            html = html.replace(/(<h3>Recibí novedades<\/h3>[\s\S]*?<p>[\s\S]*?<\/p>)/, `$1${formMarkup}`);
           }
 
-          const videoLinks = [
+          const testimonialUrls = [
             "https://www.youtube.com/watch?v=GOPABHQO6X0",
             "https://www.youtube.com/shorts/QiHaCMtTPkM",
             "https://www.youtube.com/watch?v=9Lody30NRxg",
@@ -77,136 +69,127 @@
             "https://www.youtube.com/shorts/MKpnvCxU2zA",
             "https://www.youtube.com/watch?v=1tHjmeY23Lc"
           ];
-          const fragmentos = { 3: { inicio: 1045, fin: 1196 }, 6: { inicio: 205, fin: 355 } };
-          function escaparHTML(valor) {
-            return String(valor).replace(/[&<>"']/g, caracter => ({
-              '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[caracter]));
-          }
-          function obtenerVideoInfo(enlace, numero) {
+          const clipTimes = { 3: [1045, 1196], 6: [205, 355] };
+          function videoId(link) {
             try {
-              const url = new URL(enlace);
-              const host = url.hostname.replace(/^www\./, '');
-              let id;
-              if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0];
-              else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
-                id = url.searchParams.get('v') || url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
-              }
-              if (id) {
-                const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
-                const fragmento = fragmentos[numero];
-                if (fragmento) {
-                  params.set('start', String(fragmento.inicio));
-                  params.set('end', String(fragmento.fin));
-                }
-                return {
-                  plataforma: 'youtube',
-                  embed: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`,
-                  portada: `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`
-                };
-              }
-              if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) {
-                id = url.pathname.match(/\/video\/(\d+)/)?.[1];
-                if (id) return {
-                  plataforma: 'tiktok',
-                  embed: `https://www.tiktok.com/player/v1/${id}?controls=1&autoplay=1&music_info=1&description=1&volume_control=1&fullscreen_button=1&loop=1`,
-                  portada: ''
-                };
-              }
-            } catch (error) { /* Enlace no válido. */ }
+              const url = new URL(link);
+              if (url.hostname.endsWith('youtu.be')) return url.pathname.split('/').filter(Boolean)[0];
+              if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname))
+                return url.searchParams.get('v') || url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
+            } catch (_) {}
             return null;
           }
-          const testimonios = `
-            <section class="testimonios" aria-labelledby="testimonios-titulo">
-              <div class="testimonios-encabezado">
-                <div class="section-kicker">Testimonios</div>
-                <h2 class="testimonios-titulo" id="testimonios-titulo">Así seguimos viviendo</h2>
-                <p>Historias de familias que encuentran maneras de seguir viviendo y llevando consigo el amor.</p>
-              </div>
-              <div class="testimonios-grid">
-                ${videoLinks.map((enlace, indice) => {
-                  const numero = indice + 1;
-                  const info = obtenerVideoInfo(enlace, numero);
-                  const link = escaparHTML(enlace);
-                  const portada = info ? escaparHTML(info.portada) : '';
-                  const detalle = numero === 3 ? ' · Fragmento 17:25–19:56' : numero === 6 ? ' · Fragmento 3:25–5:55' : '';
-                  return `<article class="testimonio-card${info?.plataforma === 'tiktok' ? ' testimonio-card-tiktok' : ''}">
-                    <div class="testimonio-portada">
-                      <img src="${portada}" alt="Portada del testimonio ${numero}" loading="lazy" decoding="async" />
-                      <span class="testimonio-portada-placeholder">Testimonio en video</span>
-                      <button class="testimonio-play" type="button" data-video="${link}" data-numero="${numero}" aria-label="Reproducir testimonio ${numero}">▶</button>
-                    </div>
-                    <div class="testimonio-copy"><h3>Testimonio ${numero}${detalle}</h3>
-                      <a class="testimonio-salida" href="${link}" target="_blank" rel="noopener noreferrer">Ver en YouTube o TikTok ↗</a>
-                    </div></article>`;
-                }).join('')}
-              </div>
-            </section>`;
-          html = html.replace(
-            /(<h3>Nuestra mirada<\/h3>[\s\S]*?<\/div>\s*<\/div>)(\s*<\/div>\s*<div class="team-column">)/,
-            `$1${testimonios}$2`
-          );
-          const voces = html.match(/<section id="voces"[\s\S]*?<\/section>/);
-          if (voces) {
-            html = html.replace(voces[0], '');
-            html = html.replace(/(?=<section class="services" id="acompanamiento">)/, `${voces[0]}\n`);
+          const testimonials = `<section class="testimonios" aria-labelledby="testimonios-titulo">
+            <div class="section-kicker">Testimonios</div><h2 id="testimonios-titulo">Así seguimos viviendo</h2>
+            <p>Historias de familias que encuentran maneras de seguir viviendo y llevando consigo el amor.</p>
+            <div class="testimonios-grid">${testimonialUrls.map((link, index) => {
+              const n = index + 1, id = videoId(link), clip = clipTimes[n];
+              const thumb = id ? `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : '';
+              return `<article class="testimonio-card"><div class="testimonio-portada">
+                <img src="${thumb}" alt="Portada del testimonio ${n}" loading="lazy" />
+                <span>Testimonio en video</span><button class="testimonio-play" type="button" data-id="${id || ''}" data-start="${clip?.[0] || ''}" data-end="${clip?.[1] || ''}" aria-label="Reproducir testimonio ${n}">▶</button>
+                </div><div class="testimonio-copy"><h3>Testimonio ${n}${n === 3 ? ' · Fragmento 17:25–19:56' : n === 6 ? ' · Fragmento 3:25–5:55' : ''}</h3>
+                <a href="${link}" target="_blank" rel="noopener noreferrer">Ver en YouTube ↗</a></div></article>`;
+            }).join('')}</div></section>`;
+          html = html.replace(/(<h3>Nuestra mirada<\/h3>[\s\S]*?<\/div>\s*<\/div>)(\s*<\/div>\s*<div class="team-column">)/,
+            `$1${testimonials}$2`);
+
+          const voices = html.match(/<section id="voces"[\s\S]*?<\/section>/);
+          if (voices) {
+            html = html.replace(voices[0], '');
+            html = html.replace(/(?=<section class="services" id="acompanamiento">)/, `${voices[0]}\n`);
           }
 
-          html = html.replace("</head>", `<style>
-            .brand-mark{padding:3px;overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%}.identity-logo{object-fit:contain}
-            body{background-color:var(--ivory)!important;background-image:linear-gradient(rgba(246,240,230,.72),rgba(246,240,230,.72)),url("img/fondo-reconocimientos.jpg")!important;background-position:center center!important;background-size:cover!important;background-attachment:fixed!important}
-            .services{background-color:rgba(241,232,218,.76)!important}.quote-band{background-color:rgba(255,250,243,.78)!important}
-            @media(min-width:901px){.foundation-layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;align-items:stretch!important}.foundation-layout>div:first-child{display:flex;flex-direction:column;min-width:0}.foundation-layout>.team-column{align-content:start;grid-auto-rows:auto}.foundation-layout>div:first-child>.testimonios{flex:1 0 auto}}
-            .testimonios{display:flex;flex-direction:column;width:100%;max-width:100%;min-width:0;margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}
-            .testimonios-encabezado{max-width:760px;margin-bottom:20px}.testimonios-titulo{font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate);margin:0 0 10px}.testimonios-encabezado p{color:var(--muted);margin:0}
-            .testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-content:space-between}.testimonio-card{min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(76,47,38,.08)}
-            .testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#6d4739,#2f1e19);color:#fff}.testimonio-card-tiktok .testimonio-portada{max-width:340px;width:100%;aspect-ratio:9/16;margin-inline:auto;background:#201613}
-            .testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.testimonio-portada img[src=""]{display:none}.testimonio-portada-placeholder{padding:18px;text-align:center;font-size:13px;color:#f6f0e6}
-            .testimonio-play{position:absolute;z-index:2;display:grid;place-items:center;width:60px;height:60px;padding-left:4px;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(47,30,25,.78);color:white;font-size:22px;cursor:pointer}.testimonio-play:hover{background:#4c2f26;transform:scale(1.05)}
-            .testimonio-play:focus-visible,.testimonio-salida:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#201613}.testimonio-copy{padding:18px 20px}.testimonio-copy h3{margin:0 0 7px;font:500 23px Georgia,serif;color:var(--chocolate)}.testimonio-salida{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-            #voces{padding:20px 0 28px!important}#voces details{box-shadow:0 12px 28px rgba(76,47,38,.05)}
-            .novedades-form{display:grid;gap:12px;margin-top:24px}.novedades-form>label:first-child{color:var(--chocolate);font-weight:700}.novedades-form input[type="email"]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;color:var(--ink);font:inherit}.novedades-form input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-            .novedades-consentimiento{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:13px}.novedades-consentimiento input{margin-top:4px}.novedades-campo-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-ayuda{min-height:20px;margin:0;color:var(--muted);font-size:13px}.novedades-form button{justify-self:start;cursor:pointer}
-            @media(max-width:900px){.foundation-layout{align-items:start!important}.foundation-layout>div:first-child{display:block}.testimonios{flex:none}}@media(max-width:620px){body{background-attachment:scroll!important}.testimonios{padding:22px}.testimonios-grid{grid-template-columns:1fr;gap:18px}.testimonio-copy{padding:16px}}
+          html = html.replace('</head>', `<style>
+            .brand-mark{padding:3px;overflow:hidden}.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:50%}.identity-logo{object-fit:contain}
+            .novedades-form{display:grid;gap:12px;margin-top:24px}.novedades-form>label:first-child{font-weight:700;color:var(--chocolate)}
+            .novedades-form input[type=email]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit}
+            .novedades-consentimiento{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:13px}.novedades-consentimiento input{margin-top:5px}
+            .novedades-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-estado{margin:0;color:var(--muted);font-size:13px;min-height:1em}
+            .novedades-form button{justify-self:start;cursor:pointer}.novedades-form button:disabled{opacity:.6;cursor:wait}
+            .testimonios{margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}
+            .testimonios h2{font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate);margin:0 0 10px}.testimonios>p{color:var(--muted)}
+            .testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.testimonio-card{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px}
+            .testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:#493027;color:white}.testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.testimonio-portada span{padding:16px}.testimonio-play{position:absolute;z-index:2;width:58px;height:58px;border:1px solid white;border-radius:50%;background:#4c2f26;color:white;font-size:22px;cursor:pointer}
+            .testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0}.testimonio-copy{padding:16px}.testimonio-copy h3{margin:0 0 8px;font:500 21px Georgia,serif;color:var(--chocolate)}
+            #novedadesDialog{width:min(420px,calc(100% - 32px));border:0;border-radius:18px;padding:26px;color:var(--chocolate);box-shadow:0 20px 70px #0005}#novedadesDialog::backdrop{background:#20161399}
+            #novedadesDialog h2{font:500 24px Georgia,serif;margin:0 0 10px}#novedadesDialog p{margin:0 0 20px;color:var(--muted)}#novedadesDialog button{border:0;border-radius:999px;padding:11px 20px;background:var(--chocolate);color:white;font:inherit;font-weight:700;cursor:pointer}
+            @media(max-width:620px){.testimonios-grid{grid-template-columns:1fr}.testimonios{padding:20px}}
           </style></head>`);
 
           document.open();
           document.write(html);
           document.close();
 
-          document.querySelectorAll('.testimonio-portada img').forEach((imagen) => {
-            imagen.addEventListener('error', () => { imagen.hidden = true; });
-            imagen.addEventListener('load', () => { imagen.nextElementSibling.hidden = true; });
-            if (!imagen.getAttribute('src')) imagen.hidden = true;
+          const dialog = document.createElement('dialog');
+          dialog.id = 'novedadesDialog';
+          dialog.setAttribute('aria-labelledby', 'novedadesDialogTitle');
+          dialog.innerHTML = '<h2 id="novedadesDialogTitle">Solicitud de novedades</h2><p id="novedadesDialogText"></p><button type="button" id="novedadesDialogClose">Cerrar</button>';
+          document.body.appendChild(dialog);
+          const form = document.getElementById('novedadesForm');
+          const frame = document.getElementById('novedadesFrame');
+          const status = document.getElementById('novedadesEstado');
+          const submit = document.getElementById('novedadesEnviar');
+          let timer;
+          function closeNotice() {
+            dialog.close();
+            form?.reset();
+            if (status) status.textContent = '';
+            if (submit) { submit.disabled = false; submit.textContent = 'Quiero recibir novedades'; }
+          }
+          document.getElementById('novedadesDialogClose').addEventListener('click', closeNotice);
+          dialog.addEventListener('click', event => { if (event.target === dialog) closeNotice(); });
+          form?.addEventListener('submit', () => {
+            status.textContent = 'Enviando solicitud…';
+            submit.disabled = true;
+            submit.textContent = 'Enviando…';
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              submit.disabled = false;
+              submit.textContent = 'Quiero recibir novedades';
+              status.textContent = 'No recibimos confirmación del servidor. Verificá el despliegue de Apps Script y probá otra vez.';
+            }, 20000);
           });
-          document.querySelectorAll('.testimonio-play').forEach((boton) => {
-            boton.addEventListener('click', () => {
-              const tarjeta = boton.closest('.testimonio-card');
-              const portada = boton.closest('.testimonio-portada');
-              const info = obtenerVideoInfo(boton.dataset.video, Number(boton.dataset.numero));
-              if (!info) return;
+          window.addEventListener('message', event => {
+            if (event.source !== frame?.contentWindow || event.data?.type !== 'fta-novedades') return;
+            clearTimeout(timer);
+            const messages = {
+              registrado: 'Tu correo quedó registrado para recibir novedades.',
+              duplicado: 'Este correo ya estaba registrado para recibir novedades.',
+              invalido: 'Ingresá un correo electrónico válido.',
+              consentimiento: 'Aceptá recibir novedades para enviar la solicitud.',
+              error: `No se pudo registrar la solicitud. Escribinos a ${EMAIL_FUNDACION}.`,
+              spam: 'No se pudo procesar la solicitud. Revisá los datos e intentá nuevamente.'
+            };
+            const text = messages[event.data.estado] || messages.error;
+            document.getElementById('novedadesDialogText').textContent = text;
+            status.textContent = '';
+            dialog.showModal();
+          });
+          document.querySelectorAll('.testimonio-portada img').forEach(image => {
+            image.addEventListener('error', () => { image.hidden = true; });
+            image.addEventListener('load', () => { image.nextElementSibling.hidden = true; });
+          });
+          document.querySelectorAll('.testimonio-play').forEach(button => {
+            button.addEventListener('click', () => {
+              if (!button.dataset.id) return;
+              const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
+              if (button.dataset.start) { params.set('start', button.dataset.start); params.set('end', button.dataset.end); }
               const iframe = document.createElement('iframe');
               iframe.className = 'testimonio-video';
-              iframe.src = info.embed;
-              iframe.title = tarjeta.querySelector('h3').textContent;
-              iframe.loading = 'lazy';
-              iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share';
+              iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(button.dataset.id)}?${params}`;
+              iframe.title = button.closest('.testimonio-card').querySelector('h3').textContent;
+              iframe.allow = 'accelerometer; autoplay; encrypted-media; fullscreen; picture-in-picture';
               iframe.allowFullscreen = true;
-              iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-              portada.replaceChildren(iframe);
+              button.closest('.testimonio-portada').replaceChildren(iframe);
             });
           });
-          document.getElementById('novedadesForm')?.addEventListener('submit', () => {
-            const status = document.getElementById('novedadesMensaje');
-            if (status) status.textContent = 'Se está enviando la solicitud. Se abrirá una pestaña con la confirmación.';
-          });
-
           const audio = document.querySelector('#musicaFondo');
-          const source = audio?.querySelector('source');
-          if (source) source.src = 'img/Disturbed%20%20-%20The%20Sound%20Of%20Silence%20(Official%20Music%20Video)%20%5B4K%20UPGRADE%5D%20-%20Disturbed.mp3';
+          const audioSource = audio?.querySelector('source');
+          if (audioSource) audioSource.src = 'img/Disturbed%20%20-%20The%20Sound%20Of%20Silence%20(Official%20Music%20Video)%20%5B4K%20UPGRADE%5D%20-%20Disturbed.mp3';
           if (audio) { audio.loop = true; audio.preload = 'auto'; audio.load(); }
         })
-        .catch((error) => { document.getElementById("status").textContent = error.message; });
+        .catch((error) => { document.getElementById('status').textContent = error.message; });
     </script>
   </body>
 </html>
