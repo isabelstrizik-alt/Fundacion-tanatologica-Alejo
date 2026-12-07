@@ -313,8 +313,13 @@
       function transformarHTML(rawHtml) {
         let html = String(rawHtml || "");
 
+        // Reemplazar cualquier referencia previa al MP3 largo o marcador base64 por img/musica.mp3
         html = html.replace(
           /data:audio\/[^"'\s)]+\([^)"'\n]*\)[^"'\s<]*/g,
+          RUTA_MUSICA
+        );
+        html = html.replace(
+          /img\/Disturbed[^"'\s<]*\.mp3/gi,
           RUTA_MUSICA
         );
 
@@ -534,11 +539,7 @@
           document.getElementById("app-contenido")?.appendChild(audio);
         }
 
-        const sourceEl = audio.querySelector("source");
-        if (sourceEl) {
-          sourceEl.remove();
-        }
-
+        audio.querySelectorAll("source").forEach((s) => s.remove());
         audio.src = RUTA_MUSICA;
         audio.loop = true;
         audio.preload = "auto";
@@ -551,10 +552,10 @@
 
         function actualizarBotonMusica() {
           if (!btnMusica) return;
-          if (audio.paused || audio.muted) {
-            btnMusica.textContent = "Activar música";
-          } else {
+          if (!audio.paused && !audio.muted) {
             btnMusica.textContent = "Silenciar música";
+          } else {
+            btnMusica.textContent = "Activar música";
           }
         }
 
@@ -570,9 +571,9 @@
           }
         }
 
-        audio.addEventListener("error", () => {
-          actualizarBotonMusica();
-        });
+        audio.addEventListener("play", actualizarBotonMusica);
+        audio.addEventListener("pause", actualizarBotonMusica);
+        audio.addEventListener("error", actualizarBotonMusica);
 
         btnMusica?.addEventListener("click", (e) => {
           e.preventDefault();
