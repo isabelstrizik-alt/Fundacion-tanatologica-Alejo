@@ -215,10 +215,8 @@
 
     <script>
       const RUTA_CONTENIDO = "img/Fundacion%20alejo%20(3).txt";
-      const RUTAS_MUSICA_CANDIDATAS = [
-        encodeURI("img/Disturbed - The Sound Of Silence (Vídeo musical oficial) [MEJORA 4K] - Disturbed.mp3"),
-        encodeURI("img/Disturbed - The Sound Of Silence (Official Music Video) [4K UPGRADE] - Disturbed.mp3")
-      ];
+      // Renombrá tu MP3 dentro de la carpeta img/ a "musica.mp3"
+      const RUTA_MUSICA = "img/musica.mp3";
       const SCRIPT_NOVEDADES_URL = "https://script.google.com/macros/s/AKfycbzD6rdMzhfvZFBxNzNBRkN1I3W1wQDfDfgOY2em3s4wnj2d5ubElvhqDxqRSf5dxxBF/exec";
 
       const ITEMS_CONTACTO_ORDENADOS = `
@@ -315,10 +313,9 @@
       function transformarHTML(rawHtml) {
         let html = String(rawHtml || "");
 
-        // Reemplazar marcador de audio por el MP3 alojado en la carpeta img/
         html = html.replace(
           /data:audio\/[^"'\s)]+\([^)"'\n]*\)[^"'\s<]*/g,
-          RUTAS_MUSICA_CANDIDATAS[0]
+          RUTA_MUSICA
         );
 
         const imageLinks = [
@@ -537,16 +534,12 @@
           document.getElementById("app-contenido")?.appendChild(audio);
         }
 
-        let indiceCandidato = 0;
         const sourceEl = audio.querySelector("source");
-        const srcActual = sourceEl?.getAttribute("src") || audio.getAttribute("src") || "";
-
-        if (!srcActual || srcActual.startsWith("data:audio/")) {
-          audio.src = RUTAS_MUSICA_CANDIDATAS[indiceCandidato];
-        } else {
-          audio.src = srcActual;
+        if (sourceEl) {
+          sourceEl.remove();
         }
 
+        audio.src = RUTA_MUSICA;
         audio.loop = true;
         audio.preload = "auto";
         audio.muted = false;
@@ -578,15 +571,7 @@
         }
 
         audio.addEventListener("error", () => {
-          indiceCandidato++;
-          if (indiceCandidato < RUTAS_MUSICA_CANDIDATAS.length) {
-            audio.src = RUTAS_MUSICA_CANDIDATAS[indiceCandidato];
-            audio.load();
-            intentarReproducir();
-          } else {
-            console.error("No se pudo cargar el archivo de audio desde img/:", RUTAS_MUSICA_CANDIDATAS);
-            actualizarBotonMusica();
-          }
+          actualizarBotonMusica();
         });
 
         btnMusica?.addEventListener("click", (e) => {
