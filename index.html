@@ -265,7 +265,15 @@
       function actualizarTarjetaContacto(html) {
         let actualizado = String(html || "");
 
-        // Eliminar "Correo: próximamente" y cualquier ítem previo de WhatsApp, Correo, Fundación, Presidencia, Secretario, Tesorero o Instagram para reinsertarlos limpios
+        // Eliminar la frase de canales próximos y cualquier ítem previo a reordenar
+        actualizado = actualizado.replace(
+          /<p[^>]*>\s*Pr[oó]ximamente incorporaremos los canales oficiales de contacto y redes sociales\.?\s*<\/p>/gi,
+          ""
+        );
+        actualizado = actualizado.replace(
+          /Pr[oó]ximamente incorporaremos los canales oficiales de contacto y redes sociales\.?/gi,
+          ""
+        );
         actualizado = actualizado.replace(
           /<div class="contact-item">\s*<strong>\s*(?:Correo|WhatsApp|Fundaci[oó]n|Presidencia|Secretario|Tesorero|Instagram)\s*:?\s*<\/strong>[\s\S]*?<\/div>/gi,
           ""
@@ -275,7 +283,6 @@
           return actualizado;
         }
 
-        // Insertar justo después del bloque de Ubicación
         const matchUbicacion = actualizado.match(/<div class="contact-item">\s*<strong>\s*Ubicaci[oó]n[\s\S]*?<\/div>/i);
         if (matchUbicacion) {
           const finUbicacion = matchUbicacion.index + matchUbicacion[0].length;
@@ -488,7 +495,7 @@
             .novedades-baja-nota{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:var(--muted)}.novedades-baja-link{padding:0;border:0;background:none;color:var(--chocolate);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
             .novedades-dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:22px;padding:28px;background:var(--paper);color:var(--chocolate);text-align:center;box-shadow:0 20px 70px #0005}.novedades-dialog::backdrop{background:rgba(32,22,19,.62)}.novedades-dialog-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#e8f2e7;color:#287342;font-size:28px;font-weight:700}.novedades-dialog h2{margin:0 0 10px;font:500 26px Georgia,serif}.novedades-dialog p{margin:0 0 22px;color:var(--muted);line-height:1.55}.novedades-dialog button{cursor:pointer}
             /* Tarjeta de contacto compacta */
-            .contact-item{padding:6px 0!important;margin:0!important;line-height:1.35!important;font-size:14.5px!important}
+            .contact-item{padding:5px 0!important;margin:0!important;line-height:1.3!important;font-size:14.5px!important}
             .contact-item a{color:inherit;text-decoration:underline;text-underline-offset:3px;word-break:break-word}
             .tarjeta-contacto-respaldo{display:grid;gap:4px;margin:24px auto;max-width:920px;padding:18px;border-radius:18px;background:rgba(255,250,243,.88)}
             @media(max-width:900px){.foundation-layout{align-items:start!important}.foundation-layout>div:first-child{display:block}.testimonios{flex:none}}@media(max-width:620px){body{background-attachment:scroll!important}.testimonios{padding:22px}.testimonios-grid{grid-template-columns:1fr;gap:18px}.testimonio-copy{padding:16px}.novedades-dialog{padding:22px}}
@@ -522,16 +529,54 @@
         audio.preload = "auto";
         audio.muted = false;
 
+        // Reasignar src si existe en el audio o en <source> para forzar carga fresca tras inyectar HTML
+        const sourceEl = audio.querySelector("source");
+        if (sourceEl && sourceEl.getAttribute("src")) {
+          audio.src = sourceEl.getAttribute("src");
+          audio.load();
+        } else if (audio.getAttribute("src")) {
+          audio.load();
+        }
+
+        audio.addEventListener("error", () => {
+          console.error("Error cargando el archivo de audio:", audio.currentSrc || audio.src);
+        });
+
+        const btnMusica = Array.from(document.querySelectorAll("#app-contenido button")).find((b) =>
+          /m[uú]sica|audio|silenciar|sonar/i.test(b.textContent || "")
+        );
+
+        function actualizarBotonMusica() {
+          if (!btnMusica) return;
+          if (audio.paused || audio.muted) {
+            btnMusica.textContent = "Activar música";
+          } else {
+            btnMusica.textContent = "Silenciar música";
+          }
+        }
+
         async function intentarReproducir() {
           try {
-            if (audio.paused) {
-              await audio.play();
-            }
+            audio.muted = false;
+            await audio.play();
+            actualizarBotonMusica();
             return true;
           } catch (_) {
+            actualizarBotonMusica();
             return false;
           }
         }
+
+        btnMusica?.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (audio.paused) {
+            intentarReproducir();
+          } else {
+            audio.pause();
+            actualizarBotonMusica();
+          }
+        });
 
         intentarReproducir();
 
