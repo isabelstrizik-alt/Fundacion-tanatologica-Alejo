@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Fundación Tanatológica Alejo" />
+    <link rel="icon" href="img/Logo%20circular.png" />
     <title>Fundación Tanatológica Alejo</title>
     <style>
       :root {
@@ -215,7 +216,6 @@
 
     <script>
       const RUTA_CONTENIDO = "img/Fundacion%20alejo%20(3).txt";
-      // Renombrá tu MP3 dentro de la carpeta img/ a "musica.mp3"
       const RUTA_MUSICA = "img/musica.mp3";
       const SCRIPT_NOVEDADES_URL = "https://script.google.com/macros/s/AKfycbzD6rdMzhfvZFBxNzNBRkN1I3W1wQDfDfgOY2em3s4wnj2d5ubElvhqDxqRSf5dxxBF/exec";
 
@@ -313,7 +313,6 @@
       function transformarHTML(rawHtml) {
         let html = String(rawHtml || "");
 
-        // Reemplazar cualquier referencia previa al MP3 largo o marcador base64 por img/musica.mp3
         html = html.replace(
           /data:audio\/[^"'\s)]+\([^)"'\n]*\)[^"'\s<]*/g,
           RUTA_MUSICA
@@ -532,7 +531,7 @@
         };
       }
 
-      function activarMusicaAlInicio() {
+      function activarMusicaDeFondo() {
         let audio = document.querySelector("#app-contenido audio");
         if (!audio) {
           audio = document.createElement("audio");
@@ -541,10 +540,13 @@
 
         audio.querySelectorAll("source").forEach((s) => s.remove());
         audio.src = RUTA_MUSICA;
+        audio.autoplay = true;
         audio.loop = true;
         audio.preload = "auto";
         audio.muted = false;
         audio.load();
+
+        let silenciadoPorUsuario = false;
 
         const btnMusica = Array.from(document.querySelectorAll("#app-contenido button")).find((b) =>
           /m[uú]sica|audio|silenciar|sonar|activar/i.test(b.textContent || "")
@@ -552,14 +554,18 @@
 
         function actualizarBotonMusica() {
           if (!btnMusica) return;
-          if (!audio.paused && !audio.muted) {
+          if (!audio.paused && !audio.muted && !silenciadoPorUsuario) {
             btnMusica.textContent = "Silenciar música";
           } else {
             btnMusica.textContent = "Activar música";
           }
         }
 
-        async function intentarReproducir() {
+        async function reproducirFondo() {
+          if (silenciadoPorUsuario) {
+            actualizarBotonMusica();
+            return false;
+          }
           try {
             audio.muted = false;
             await audio.play();
@@ -571,38 +577,52 @@
           }
         }
 
-        audio.addEventListener("play", actualizarBotonMusica);
-        audio.addEventListener("pause", actualizarBotonMusica);
-        audio.addEventListener("error", actualizarBotonMusica);
-
-        btnMusica?.addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (audio.paused) {
-            intentarReproducir();
-          } else {
-            audio.pause();
+        audio.addEventListener("play", () => {
+          if (!silenciadoPorUsuario) {
             actualizarBotonMusica();
           }
         });
 
-        intentarReproducir();
+        audio.addEventListener("pause", actualizarBotonMusica);
+        audio.addEventListener("error", actualizarBotonMusica);
+
+        if (btnMusica) {
+          btnMusica.textContent = "Silenciar música";
+          btnMusica.addEventListener("click", async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            if (!audio.paused && !silenciadoPorUsuario) {
+              silenciadoPorUsuario = true;
+              audio.pause();
+              actualizarBotonMusica();
+            } else {
+              silenciadoPorUsuario = false;
+              await reproducirFondo();
+            }
+          });
+        }
+
+        reproducirFondo();
 
         function enPrimeraInteraccion() {
-          intentarReproducir().then((ok) => {
-            if (ok) {
+          if (silenciadoPorUsuario) return;
+          reproducirFondo().then((ok) => {
+            if (ok || !audio.paused) {
               document.removeEventListener("pointerdown", enPrimeraInteraccion);
               document.removeEventListener("keydown", enPrimeraInteraccion);
+              document.removeEventListener("wheel", enPrimeraInteraccion);
             }
           });
         }
 
         document.addEventListener("pointerdown", enPrimeraInteraccion, { passive: true });
         document.addEventListener("keydown", enPrimeraInteraccion);
+        document.addEventListener("wheel", enPrimeraInteraccion, { passive: true });
       }
 
       function inicializarInteracciones(obtenerVideoInfo) {
-        activarMusicaAlInicio();
+        activarMusicaDeFondo();
 
         document.querySelectorAll(".testimonio-portada img").forEach((imagen) => {
           imagen.addEventListener("error", () => {
