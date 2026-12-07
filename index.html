@@ -268,11 +268,7 @@
           /<div class="contact-item"><strong>WhatsApp:<\/strong>\s*próximamente\s*<\/div>/gi,
           '<div class="contact-item"><strong>WhatsApp:</strong> <a href="https://wa.me/5493644409611" target="_blank" rel="noopener noreferrer">+54 9 3644 409611</a></div>'
         );
-        actualizado = actualizado.replace(
-          /<div class="contact-item"><strong>Correo:<\/strong>\s*próximamente\s*<\/div>/gi,
-          '<div class="contact-item"><strong>Correo:</strong> <a href="mailto:fta@fundaciontanatologicaalejo.org">fta@fundaciontanatologicaalejo.org</a></div>'
-        );
-
+        
         if (actualizado.includes("presidencia-fta@fundaciontanatologicaalejo.org")) {
           return actualizado;
         }
