@@ -215,6 +215,10 @@
 
     <script>
       const RUTA_CONTENIDO = "img/Fundacion%20alejo%20(3).txt";
+      const RUTAS_MUSICA_CANDIDATAS = [
+        encodeURI("img/Disturbed - The Sound Of Silence (Vídeo musical oficial) [MEJORA 4K] - Disturbed.mp3"),
+        encodeURI("img/Disturbed - The Sound Of Silence (Official Music Video) [4K UPGRADE] - Disturbed.mp3")
+      ];
       const SCRIPT_NOVEDADES_URL = "https://script.google.com/macros/s/AKfycbzD6rdMzhfvZFBxNzNBRkN1I3W1wQDfDfgOY2em3s4wnj2d5ubElvhqDxqRSf5dxxBF/exec";
 
       const ITEMS_CONTACTO_ORDENADOS = `
@@ -265,7 +269,6 @@
       function actualizarTarjetaContacto(html) {
         let actualizado = String(html || "");
 
-        // Eliminar la frase de canales próximos y cualquier ítem previo a reordenar
         actualizado = actualizado.replace(
           /<p[^>]*>\s*Pr[oó]ximamente incorporaremos los canales oficiales de contacto y redes sociales\.?\s*<\/p>/gi,
           ""
@@ -311,6 +314,12 @@
 
       function transformarHTML(rawHtml) {
         let html = String(rawHtml || "");
+
+        // Reemplazar marcador de audio por el MP3 alojado en la carpeta img/
+        html = html.replace(
+          /data:audio\/[^"'\s)]+\([^)"'\n]*\)[^"'\s<]*/g,
+          RUTAS_MUSICA_CANDIDATAS[0]
+        );
 
         const imageLinks = [
           ["data:image/jpeg;base64,(logo circular)", "img/Logo%20circular.png"],
@@ -522,28 +531,29 @@
       }
 
       function activarMusicaAlInicio() {
-        const audio = document.querySelector("#app-contenido audio");
-        if (!audio) return;
+        let audio = document.querySelector("#app-contenido audio");
+        if (!audio) {
+          audio = document.createElement("audio");
+          document.getElementById("app-contenido")?.appendChild(audio);
+        }
+
+        let indiceCandidato = 0;
+        const sourceEl = audio.querySelector("source");
+        const srcActual = sourceEl?.getAttribute("src") || audio.getAttribute("src") || "";
+
+        if (!srcActual || srcActual.startsWith("data:audio/")) {
+          audio.src = RUTAS_MUSICA_CANDIDATAS[indiceCandidato];
+        } else {
+          audio.src = srcActual;
+        }
 
         audio.loop = true;
         audio.preload = "auto";
         audio.muted = false;
-
-        // Reasignar src si existe en el audio o en <source> para forzar carga fresca tras inyectar HTML
-        const sourceEl = audio.querySelector("source");
-        if (sourceEl && sourceEl.getAttribute("src")) {
-          audio.src = sourceEl.getAttribute("src");
-          audio.load();
-        } else if (audio.getAttribute("src")) {
-          audio.load();
-        }
-
-        audio.addEventListener("error", () => {
-          console.error("Error cargando el archivo de audio:", audio.currentSrc || audio.src);
-        });
+        audio.load();
 
         const btnMusica = Array.from(document.querySelectorAll("#app-contenido button")).find((b) =>
-          /m[uú]sica|audio|silenciar|sonar/i.test(b.textContent || "")
+          /m[uú]sica|audio|silenciar|sonar|activar/i.test(b.textContent || "")
         );
 
         function actualizarBotonMusica() {
@@ -566,6 +576,18 @@
             return false;
           }
         }
+
+        audio.addEventListener("error", () => {
+          indiceCandidato++;
+          if (indiceCandidato < RUTAS_MUSICA_CANDIDATAS.length) {
+            audio.src = RUTAS_MUSICA_CANDIDATAS[indiceCandidato];
+            audio.load();
+            intentarReproducir();
+          } else {
+            console.error("No se pudo cargar el archivo de audio desde img/:", RUTAS_MUSICA_CANDIDATAS);
+            actualizarBotonMusica();
+          }
+        });
 
         btnMusica?.addEventListener("click", (e) => {
           e.preventDefault();
