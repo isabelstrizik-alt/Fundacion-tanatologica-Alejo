@@ -215,6 +215,7 @@
 
     <script>
       const RUTA_CONTENIDO = "img/Fundacion%20alejo%20(3).txt";
+      const SCRIPT_NOVEDADES_URL = "https://script.google.com/macros/s/AKfycbzD6rdMzhfvZFBxNzNBRkN1I3W1wQDfDfgOY2em3s4wnj2d5ubElvhqDxqRSf5dxxBF/exec";
 
       const ITEMS_CONTACTO_ADICIONALES = `
         <div class="contact-item"><strong>Fundación:</strong> <a href="mailto:fta@fundaciontanatologicaalejo.org">fta@fundaciontanatologicaalejo.org</a></div>
@@ -263,7 +264,6 @@
       function actualizarTarjetaContacto(html) {
         let actualizado = String(html || "");
 
-        // Completar WhatsApp y correo principal si estaban como "próximamente"
         actualizado = actualizado.replace(
           /<div class="contact-item"><strong>WhatsApp:<\/strong>\s*próximamente\s*<\/div>/gi,
           '<div class="contact-item"><strong>WhatsApp:</strong> <a href="https://wa.me/5493644409611" target="_blank" rel="noopener noreferrer">+54 9 3644 409611</a></div>'
@@ -273,12 +273,10 @@
           '<div class="contact-item"><strong>Correo:</strong> <a href="mailto:fta@fundaciontanatologicaalejo.org">fta@fundaciontanatologicaalejo.org</a></div>'
         );
 
-        // Evitar duplicar si ya fueron insertados
         if (actualizado.includes("presidencia-fta@fundaciontanatologicaalejo.org")) {
           return actualizado;
         }
 
-        // Insertar justo después del último <div class="contact-item">...</div> dentro de la tarjeta de contacto
         const matchesContactItem = [...actualizado.matchAll(/<div class="contact-item">[\s\S]*?<\/div>/gi)];
         if (matchesContactItem.length > 0) {
           const ultimoMatch = matchesContactItem[matchesContactItem.length - 1];
@@ -291,7 +289,6 @@
           );
         }
 
-        // Respaldo dentro de algún bloque de contacto si no tenía .contact-item
         const marcadorContacto = /(<(?:section|div|aside|footer)[^>]*(?:id|class)="[^"]*contact[^"]*"[^>]*>[\s\S]*?)(<\/(?:section|div|aside|footer)>)/i;
         if (marcadorContacto.test(actualizado)) {
           return actualizado.replace(marcadorContacto, `$1\n${ITEMS_CONTACTO_ADICIONALES}\n$2`);
@@ -329,24 +326,53 @@
         html = actualizarTarjetaContacto(html);
 
         const newsletterForm = `
-          <form id="novedadesForm" class="novedades-form"
-            action="https://script.google.com/macros/s/AKfycbzD6rdMzhfvZFBxNzNBRkN1I3W1wQDfDfgOY2em3s4wnj2d5ubElvhqDxqRSf5dxxBF/exec"
-            method="POST" target="novedadesResponseFrame">
-            <input type="hidden" name="action" value="subscribe" />
-            <input type="hidden" name="requestId" value="" />
-            <label for="novedadesEmail">Tu correo electrónico</label>
-            <input id="novedadesEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
-            <label class="novedades-consentimiento">
-              <input type="checkbox" name="consentimiento" value="si" required />
-              Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja.
-            </label>
-            <div class="novedades-campo-trampa" aria-hidden="true">
-              <label for="novedadesWebsite">Dejá este campo vacío</label>
-              <input id="novedadesWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
-            </div>
-            <p class="novedades-ayuda" id="novedadesMensaje" aria-live="polite"></p>
-            <button class="btn btn-primary" type="submit">Quiero recibir novedades</button>
-          </form>`;
+          <div class="novedades-wrapper" id="novedadesWrapper">
+            <form id="novedadesForm" class="novedades-form"
+              action="${SCRIPT_NOVEDADES_URL}"
+              method="POST" target="novedadesResponseFrame">
+              <input type="hidden" name="action" value="subscribe" />
+              <input type="hidden" name="requestId" value="" />
+              <label for="novedadesEmail">Tu correo electrónico</label>
+              <input id="novedadesEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
+              <label class="novedades-consentimiento">
+                <input type="checkbox" name="consentimiento" value="si" required />
+                Acepto recibir novedades de la Fundación y entiendo que puedo solicitar la baja en cualquier momento.
+              </label>
+              <div class="novedades-campo-trampa" aria-hidden="true">
+                <label for="novedadesWebsite">Dejá este campo vacío</label>
+                <input id="novedadesWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <p class="novedades-ayuda" id="novedadesMensaje" aria-live="polite"></p>
+              <button class="btn btn-primary" type="submit">Quiero recibir novedades</button>
+              <p class="novedades-baja-nota">
+                ¿Ya estás suscripto y querés dejar de recibir información?
+                <button type="button" id="btnMostrarBaja" class="novedades-baja-link">Desuscribirme / darme de baja aquí</button>.
+              </p>
+            </form>
+
+            <form id="novedadesBajaForm" class="novedades-form" hidden
+              action="${SCRIPT_NOVEDADES_URL}"
+              method="POST" target="novedadesResponseFrame">
+              <input type="hidden" name="action" value="unsubscribe" />
+              <input type="hidden" name="requestId" value="" />
+              <label for="novedadesBajaEmail">Correo electrónico a dar de baja</label>
+              <input id="novedadesBajaEmail" name="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" required />
+              <label class="novedades-consentimiento">
+                <input type="checkbox" name="confirmarBaja" value="si" required />
+                Confirmo que deseo desuscribirme y eliminar mi correo de la lista de novedades.
+              </label>
+              <div class="novedades-campo-trampa" aria-hidden="true">
+                <label for="novedadesBajaWebsite">Dejá este campo vacío</label>
+                <input id="novedadesBajaWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <p class="novedades-ayuda" id="novedadesBajaMensaje" aria-live="polite"></p>
+              <button class="btn btn-primary" type="submit">Confirmar desuscripción</button>
+              <p class="novedades-baja-nota">
+                ¿Querés volver a recibir novedades?
+                <button type="button" id="btnMostrarAlta" class="novedades-baja-link">Volver a suscribirme</button>.
+              </p>
+            </form>
+          </div>`;
 
         const bloqueBotonNovedades = /<div class="actions" style="margin-top:24px">[\s\S]*?<\/div>/;
         if (bloqueBotonNovedades.test(html)) {
@@ -453,7 +479,8 @@
             .testimonios{display:flex;flex-direction:column;width:100%;max-width:100%;min-width:0;margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}.testimonios-encabezado{max-width:760px;margin-bottom:20px}.testimonios-titulo{font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate);margin:0 0 10px}.testimonios-encabezado p{color:var(--muted);margin:0}
             .testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-content:space-between}.testimonio-card{min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(76,47,38,.08)}.testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#6d4739,#2f1e19);color:#fff}.testimonio-card-tiktok .testimonio-portada{max-width:340px;width:100%;aspect-ratio:9/16;margin-inline:auto;background:#201613}.testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.testimonio-portada img[src=""]{display:none}.testimonio-portada-placeholder{padding:18px;text-align:center;font-size:13px;color:#f6f0e6}.testimonio-play{position:absolute;z-index:2;display:grid;place-items:center;width:60px;height:60px;padding-left:4px;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(47,30,25,.78);color:white;font-size:22px;cursor:pointer}.testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#201613}.testimonio-copy{padding:18px 20px}.testimonio-copy h3{margin:0 0 7px;font:500 23px Georgia,serif;color:var(--chocolate)}.testimonio-salida{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
             #voces{padding:20px 0 28px!important}#voces details{box-shadow:0 12px 28px rgba(76,47,38,.05)}
-            .novedades-form{display:grid;gap:12px;margin-top:24px}.novedades-form>label:first-child{color:var(--chocolate);font-weight:700}.novedades-form input[type="email"]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;color:var(--ink);font:inherit}.novedades-consentimiento{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:13px}.novedades-consentimiento input{margin-top:4px}.novedades-campo-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-ayuda{min-height:20px;margin:0;color:var(--muted);font-size:13px}.novedades-form button{justify-self:start;cursor:pointer}.novedades-form button:disabled{opacity:.65;cursor:wait}
+            .novedades-form{display:grid;gap:12px;margin-top:24px}.novedades-form[hidden]{display:none!important}.novedades-form>label:first-of-type{color:var(--chocolate);font-weight:700}.novedades-form input[type="email"]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;color:var(--ink);font:inherit}.novedades-consentimiento{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:13px}.novedades-consentimiento input{margin-top:4px}.novedades-campo-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-ayuda{min-height:20px;margin:0;color:var(--muted);font-size:13px}.novedades-form button[type="submit"]{justify-self:start;cursor:pointer}.novedades-form button[type="submit"]:disabled{opacity:.65;cursor:wait}
+            .novedades-baja-nota{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:var(--muted)}.novedades-baja-link{padding:0;border:0;background:none;color:var(--chocolate);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
             .novedades-dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:22px;padding:28px;background:var(--paper);color:var(--chocolate);text-align:center;box-shadow:0 20px 70px #0005}.novedades-dialog::backdrop{background:rgba(32,22,19,.62)}.novedades-dialog-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#e8f2e7;color:#287342;font-size:28px;font-weight:700}.novedades-dialog h2{margin:0 0 10px;font:500 26px Georgia,serif}.novedades-dialog p{margin:0 0 22px;color:var(--muted);line-height:1.55}.novedades-dialog button{cursor:pointer}
             .contact-item a{color:inherit;text-decoration:underline;text-underline-offset:3px;word-break:break-word}
             .tarjeta-contacto-respaldo{display:grid;gap:8px;margin:24px auto;max-width:920px;padding:20px;border-radius:18px;background:rgba(255,250,243,.88)}
@@ -464,7 +491,7 @@
           <iframe id="novedadesResponseFrame" name="novedadesResponseFrame" title="Respuesta de suscripción" hidden></iframe>
           <dialog id="novedadesDialog" class="novedades-dialog" aria-labelledby="novedadesDialogTitle">
             <div class="novedades-dialog-icon" aria-hidden="true">✓</div>
-            <h2 id="novedadesDialogTitle">Solicitud de novedades</h2>
+            <h2 id="novedadesDialogTitle">Novedades de la Fundación</h2>
             <p id="novedadesDialogText" role="status" aria-live="polite"></p>
             <button id="novedadesDialogClose" class="btn btn-primary" type="button">Cerrar</button>
           </dialog>`;
@@ -509,12 +536,38 @@
           });
         });
 
-        const form = document.getElementById("novedadesForm");
+        const formAlta = document.getElementById("novedadesForm");
+        const formBaja = document.getElementById("novedadesBajaForm");
+        const btnMostrarBaja = document.getElementById("btnMostrarBaja");
+        const btnMostrarAlta = document.getElementById("btnMostrarAlta");
         const dialog = document.getElementById("novedadesDialog");
+        const dialogTitle = document.getElementById("novedadesDialogTitle");
         const dialogText = document.getElementById("novedadesDialogText");
         const closeDialog = document.getElementById("novedadesDialogClose");
 
-        function showNewsletterMessage(message) {
+        let activeRequestId = "";
+        let activeMode = "subscribe";
+        let requestTimeout = null;
+
+        function restaurarBotonesNovedades() {
+          if (formAlta) {
+            const btn = formAlta.querySelector('button[type="submit"]');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Quiero recibir novedades";
+            }
+          }
+          if (formBaja) {
+            const btn = formBaja.querySelector('button[type="submit"]');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Confirmar desuscripción";
+            }
+          }
+        }
+
+        function showNewsletterMessage(titulo, message) {
+          if (dialogTitle) dialogTitle.textContent = titulo;
           if (dialogText) dialogText.textContent = message;
           if (dialog && typeof dialog.showModal === "function" && !dialog.open) {
             dialog.showModal();
@@ -523,46 +576,134 @@
           }
         }
 
+        btnMostrarBaja?.addEventListener("click", () => {
+          if (formAlta) formAlta.hidden = true;
+          if (formBaja) {
+            formBaja.hidden = false;
+            const correoPrevio = document.getElementById("novedadesEmail")?.value.trim();
+            const inputBaja = document.getElementById("novedadesBajaEmail");
+            if (correoPrevio && inputBaja && !inputBaja.value) {
+              inputBaja.value = correoPrevio;
+            }
+            inputBaja?.focus();
+          }
+        });
+
+        btnMostrarAlta?.addEventListener("click", () => {
+          if (formBaja) formBaja.hidden = true;
+          if (formAlta) {
+            formAlta.hidden = false;
+            document.getElementById("novedadesEmail")?.focus();
+          }
+        });
+
         closeDialog?.addEventListener("click", () => dialog?.close());
         dialog?.addEventListener("click", (event) => {
           if (event.target === dialog) dialog.close();
         });
         dialog?.addEventListener("close", () => {
-          if (form) {
-            form.reset();
-            const submit = form.querySelector('button[type="submit"]');
-            if (submit) {
-              submit.disabled = false;
-              submit.textContent = "Quiero recibir novedades";
-            }
-            const status = document.getElementById("novedadesMensaje");
-            if (status) status.textContent = "";
-          }
+          restaurarBotonesNovedades();
+          const statusAlta = document.getElementById("novedadesMensaje");
+          const statusBaja = document.getElementById("novedadesBajaMensaje");
+          if (statusAlta) statusAlta.textContent = "";
+          if (statusBaja) statusBaja.textContent = "";
         });
 
-        form?.addEventListener("submit", (event) => {
+        function manejarEnvioFormulario(form, modo, event) {
           event.preventDefault();
           if (!form.reportValidity()) return;
-          const email = document.getElementById("novedadesEmail");
-          const website = document.getElementById("novedadesWebsite");
-          if (website && website.value.trim() !== "") return;
-          if (!email || !email.value.trim()) {
-            showNewsletterMessage("Por favor, ingresá un correo electrónico válido.");
+
+          const honeypot = form.querySelector('input[name="website"]');
+          if (honeypot && honeypot.value.trim() !== "") return;
+
+          const emailInput = form.querySelector('input[name="email"]');
+          if (!emailInput || !emailInput.value.trim()) {
+            showNewsletterMessage("Revisá tu correo", "Por favor, ingresá un correo electrónico válido.");
             return;
           }
+
+          activeMode = modo;
+          activeRequestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
           const reqIdField = form.querySelector('input[name="requestId"]');
-          if (reqIdField) {
-            reqIdField.value = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-          }
+          if (reqIdField) reqIdField.value = activeRequestId;
+
           const submit = form.querySelector('button[type="submit"]');
           if (submit) {
             submit.disabled = true;
-            submit.textContent = "Enviando…";
+            submit.textContent = modo === "unsubscribe" ? "Procesando baja…" : "Enviando…";
           }
+
+          clearTimeout(requestTimeout);
+          requestTimeout = window.setTimeout(() => {
+            restaurarBotonesNovedades();
+            showNewsletterMessage(
+              modo === "unsubscribe" ? "Solicitud de baja enviada" : "Solicitud enviada",
+              modo === "unsubscribe"
+                ? "Tu solicitud de desuscripción fue enviada. Si el correo figuraba en la lista, ya fue eliminado."
+                : "Gracias por sumarte. Recibimos tu solicitud de novedades."
+            );
+          }, 8000);
+
           form.submit();
-          window.setTimeout(() => {
-            showNewsletterMessage("Gracias por sumarte. Recibimos tu solicitud de novedades.");
-          }, 700);
+        }
+
+        formAlta?.addEventListener("submit", (e) => manejarEnvioFormulario(formAlta, "subscribe", e));
+        formBaja?.addEventListener("submit", (e) => manejarEnvioFormulario(formBaja, "unsubscribe", e));
+
+        window.addEventListener("message", (event) => {
+          const data = event.data;
+          if (!data || data.type !== "fta-novedades") return;
+          if (activeRequestId && data.requestId && data.requestId !== activeRequestId) return;
+
+          clearTimeout(requestTimeout);
+          activeRequestId = "";
+          restaurarBotonesNovedades();
+
+          switch (data.estado) {
+            case "registrado":
+              formAlta?.reset();
+              showNewsletterMessage(
+                "Suscripción confirmada",
+                "¡Gracias por sumarte! Tu correo quedó registrado para recibir novedades de la Fundación."
+              );
+              break;
+            case "duplicado":
+              showNewsletterMessage(
+                "Correo ya registrado",
+                "Ese correo electrónico ya estaba suscripto para recibir nuestras novedades."
+              );
+              break;
+            case "eliminado":
+              formBaja?.reset();
+              showNewsletterMessage(
+                "Desuscripción completada",
+                "Tu correo electrónico fue eliminado de la lista. Ya no recibirás novedades de la Fundación."
+              );
+              break;
+            case "no_encontrado":
+              showNewsletterMessage(
+                "Correo no encontrado",
+                "No encontramos ese correo electrónico en nuestra lista de suscriptores."
+              );
+              break;
+            case "consentimiento":
+              showNewsletterMessage(
+                "Confirmación requerida",
+                "Por favor, marcá la casilla de confirmación antes de enviar."
+              );
+              break;
+            case "invalido":
+              showNewsletterMessage(
+                "Correo inválido",
+                "Por favor, ingresá una dirección de correo electrónico válida."
+              );
+              break;
+            default:
+              showNewsletterMessage(
+                "No se pudo completar",
+                "Ocurrió un inconveniente al procesar tu solicitud. Por favor, intentá nuevamente."
+              );
+          }
         });
       }
 
