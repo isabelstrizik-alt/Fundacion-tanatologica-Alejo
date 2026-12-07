@@ -264,9 +264,8 @@
       }
 
       function inyectarContactosInstitucionales(html) {
-        let actualizado = html;
+        let actualizado = String(html || "");
 
-        // Reemplazar ítems de contacto existentes si están presentes
         actualizado = actualizado.replace(
           /<div class="contact-item"><strong>WhatsApp:<\/strong>[\s\S]*?<\/div>/gi,
           ""
@@ -276,19 +275,20 @@
           ""
         );
 
-        // Insertar dentro de una sección o bloque de contacto existente si existe
         const marcadorContacto = /(<(?:section|div|footer)[^>]*(?:id|class)="[^"]*contact[^"]*"[^>]*>[\s\S]*?)(<\/(?:section|div|footer)>)/i;
         if (marcadorContacto.test(actualizado)) {
           return actualizado.replace(marcadorContacto, `$1\n${BLOQUE_CONTACTOS_INSTITUCIONALES}\n$2`);
         }
 
-        // Insertar justo antes de cerrar </body> o </footer> si existiera
         if (/<\/footer>/i.test(actualizado)) {
-          return actualizado.replace(/<\/footer>/i, `${BLOQUE_CONTACTOS_INSTITUCIONALES}\n</footer>`); }  return `${actualizado}\n<section id="contacto-final" class="contacto-final-wrapper">${BLOQUE_CONTACTOS_INSTITUCIONALES}</section>`;
+          return actualizado.replace(/<\/footer>/i, `${BLOQUE_CONTACTOS_INSTITUCIONALES}\n</footer>`);
+        }
+
+        return `${actualizado}\n<section id="contacto-final" class="contacto-final-wrapper">${BLOQUE_CONTACTOS_INSTITUCIONALES}</section>`;
       }
 
       function transformarHTML(rawHtml) {
-        let html = rawHtml;
+        let html = String(rawHtml || "");
 
         const imageLinks = [
           ["data:image/jpeg;base64,(logo circular)", "img/Logo%20circular.png"],
@@ -374,7 +374,15 @@
               return {
                 plataforma: "youtube",
                 embed: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`,
-                portada: `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` }; } if (host === "tiktok.com" \vert{}\vert{} host.endsWith(".tiktok.com")) { id = url.pathname.match(/\/video\/(\d+)/)?.[1]; if (id) { return { plataforma: "tiktok", embed: `https://www.tiktok.com/player/v1/${id}?controls=1&autoplay=1&music_info=1&description=1&volume_control=1&fullscreen_button=1&loop=1`,
+                portada: `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`
+              };
+            }
+            if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+              id = url.pathname.match(/\/video\/(\d+)/)?.[1];
+              if (id) {
+                return {
+                  plataforma: "tiktok",
+                  embed: `https://www.tiktok.com/player/v1/${id}?controls=1&autoplay=1&music_info=1&description=1&volume_control=1&fullscreen_button=1&loop=1`,
                   portada: ""
                 };
               }
@@ -414,7 +422,13 @@
 
         html = html.replace(
           /(<h3>Nuestra mirada<\/h3>[\s\S]*?<\/div>\s*<\/div>)(\s*<\/div>\s*<div class="team-column">)/,
-          `$1${testimonios}$2` );  const voces = html.match(/<section id="voces"[\s\S]*?<\/section>/); if (voces) { html = html.replace(voces[0], ""); html = html.replace(/(?=<section class="services" id="acompanamiento">)/, `${voces[0]}\n`);
+          `$1${testimonios}$2`
+        );
+
+        const voces = html.match(/<section id="voces"[\s\S]*?<\/section>/);
+        if (voces) {
+          html = html.replace(voces[0], "");
+          html = html.replace(/(?=<section class="services" id="acompanamiento">)/, `${voces[0]}\n`);
         }
 
         const estilosExtra = `
@@ -424,4 +438,145 @@
             .services{background-color:rgba(241,232,218,.76)!important}.quote-band{background-color:rgba(255,250,243,.78)!important}
             @media(min-width:901px){.foundation-layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;align-items:stretch!important}.foundation-layout>div:first-child{display:flex;flex-direction:column;min-width:0}.foundation-layout>.team-column{align-content:start;grid-auto-rows:auto}.foundation-layout>div:first-child>.testimonios{flex:1 0 auto}}
             .testimonios{display:flex;flex-direction:column;width:100%;max-width:100%;min-width:0;margin-top:22px;padding:24px;background:var(--paper);border:1px solid rgba(185,154,94,.42);border-radius:24px;box-shadow:var(--shadow)}.testimonios-encabezado{max-width:760px;margin-bottom:20px}.testimonios-titulo{font:500 clamp(30px,4vw,40px)/1.15 Georgia,serif;color:var(--chocolate);margin:0 0 10px}.testimonios-encabezado p{color:var(--muted);margin:0}
-            .testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align
+            .testimonios-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-content:space-between}.testimonio-card{min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(76,47,38,.08)}.testimonio-portada{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#6d4739,#2f1e19);color:#fff}.testimonio-card-tiktok .testimonio-portada{max-width:340px;width:100%;aspect-ratio:9/16;margin-inline:auto;background:#201613}.testimonio-portada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.testimonio-portada img[src=""]{display:none}.testimonio-portada-placeholder{padding:18px;text-align:center;font-size:13px;color:#f6f0e6}.testimonio-play{position:absolute;z-index:2;display:grid;place-items:center;width:60px;height:60px;padding-left:4px;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(47,30,25,.78);color:white;font-size:22px;cursor:pointer}.testimonio-video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#201613}.testimonio-copy{padding:18px 20px}.testimonio-copy h3{margin:0 0 7px;font:500 23px Georgia,serif;color:var(--chocolate)}.testimonio-salida{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+            #voces{padding:20px 0 28px!important}#voces details{box-shadow:0 12px 28px rgba(76,47,38,.05)}
+            .novedades-form{display:grid;gap:12px;margin-top:24px}.novedades-form>label:first-child{color:var(--chocolate);font-weight:700}.novedades-form input[type="email"]{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;color:var(--ink);font:inherit}.novedades-consentimiento{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:13px}.novedades-consentimiento input{margin-top:4px}.novedades-campo-trampa{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.novedades-ayuda{min-height:20px;margin:0;color:var(--muted);font-size:13px}.novedades-form button{justify-self:start;cursor:pointer}.novedades-form button:disabled{opacity:.65;cursor:wait}
+            .novedades-dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:22px;padding:28px;background:var(--paper);color:var(--chocolate);text-align:center;box-shadow:0 20px 70px #0005}.novedades-dialog::backdrop{background:rgba(32,22,19,.62)}.novedades-dialog-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#e8f2e7;color:#287342;font-size:28px;font-weight:700}.novedades-dialog h2{margin:0 0 10px;font:500 26px Georgia,serif}.novedades-dialog p{margin:0 0 22px;color:var(--muted);line-height:1.55}.novedades-dialog button{cursor:pointer}
+            .contactos-institucionales{display:grid;gap:8px;margin-top:16px}.contactos-institucionales .contact-item{line-height:1.5}.contactos-institucionales a{color:inherit;text-decoration:underline;text-underline-offset:3px;word-break:break-word}.contacto-final-wrapper{margin:32px auto;max-width:920px;padding:24px;border-radius:20px;background:rgba(255,250,243,.88)}
+            @media(max-width:900px){.foundation-layout{align-items:start!important}.foundation-layout>div:first-child{display:block}.testimonios{flex:none}}@media(max-width:620px){body{background-attachment:scroll!important}.testimonios{padding:22px}.testimonios-grid{grid-template-columns:1fr;gap:18px}.testimonio-copy{padding:16px}.novedades-dialog{padding:22px}}
+          </style>`;
+
+        const extrasBody = `
+          <iframe id="novedadesResponseFrame" name="novedadesResponseFrame" title="Respuesta de suscripción" hidden></iframe>
+          <dialog id="novedadesDialog" class="novedades-dialog" aria-labelledby="novedadesDialogTitle">
+            <div class="novedades-dialog-icon" aria-hidden="true">✓</div>
+            <h2 id="novedadesDialogTitle">Solicitud de novedades</h2>
+            <p id="novedadesDialogText" role="status" aria-live="polite"></p>
+            <button id="novedadesDialogClose" class="btn btn-primary" type="button">Cerrar</button>
+          </dialog>`;
+
+        const styleMatches = [...html.matchAll(/<style[\s\S]*?<\/style>/gi)].map((m) => m[0]).join("\n");
+        const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+        const bodyContenido = bodyMatch ? bodyMatch[1] : html;
+
+        return {
+          estilos: `${styleMatches}\n${estilosExtra}`,
+          cuerpo: `${bodyContenido}\n${extrasBody}`,
+          obtenerVideoInfo
+        };
+      }
+
+      function inicializarInteracciones(obtenerVideoInfo) {
+        document.querySelectorAll(".testimonio-portada img").forEach((imagen) => {
+          imagen.addEventListener("error", () => {
+            imagen.hidden = true;
+          });
+          imagen.addEventListener("load", () => {
+            if (imagen.nextElementSibling) imagen.nextElementSibling.hidden = true;
+          });
+          if (!imagen.getAttribute("src")) imagen.hidden = true;
+        });
+
+        document.querySelectorAll(".testimonio-play").forEach((boton) => {
+          boton.addEventListener("click", () => {
+            const tarjeta = boton.closest(".testimonio-card");
+            const portada = boton.closest(".testimonio-portada");
+            const info = obtenerVideoInfo(boton.dataset.video, Number(boton.dataset.numero));
+            if (!info || !portada) return;
+            const iframe = document.createElement("iframe");
+            iframe.className = "testimonio-video";
+            iframe.src = info.embed;
+            iframe.title = tarjeta?.querySelector("h3")?.textContent || "Testimonio en video";
+            iframe.loading = "lazy";
+            iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share";
+            iframe.allowFullscreen = true;
+            iframe.referrerPolicy = "strict-origin-when-cross-origin";
+            portada.replaceChildren(iframe);
+          });
+        });
+
+        const form = document.getElementById("novedadesForm");
+        const dialog = document.getElementById("novedadesDialog");
+        const dialogText = document.getElementById("novedadesDialogText");
+        const closeDialog = document.getElementById("novedadesDialogClose");
+
+        function showNewsletterMessage(message) {
+          if (dialogText) dialogText.textContent = message;
+          if (dialog && typeof dialog.showModal === "function" && !dialog.open) {
+            dialog.showModal();
+          } else if (message) {
+            alert(message);
+          }
+        }
+
+        closeDialog?.addEventListener("click", () => dialog?.close());
+        dialog?.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+        dialog?.addEventListener("close", () => {
+          if (form) {
+            form.reset();
+            const submit = form.querySelector('button[type="submit"]');
+            if (submit) {
+              submit.disabled = false;
+              submit.textContent = "Quiero recibir novedades";
+            }
+            const status = document.getElementById("novedadesMensaje");
+            if (status) status.textContent = "";
+          }
+        });
+
+        form?.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (!form.reportValidity()) return;
+          const email = document.getElementById("novedadesEmail");
+          const website = document.getElementById("novedadesWebsite");
+          if (website && website.value.trim() !== "") return;
+          if (!email || !email.value.trim()) {
+            showNewsletterMessage("Por favor, ingresá un correo electrónico válido.");
+            return;
+          }
+          const reqIdField = form.querySelector('input[name="requestId"]');
+          if (reqIdField) {
+            reqIdField.value = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          }
+          const submit = form.querySelector('button[type="submit"]');
+          if (submit) {
+            submit.disabled = true;
+            submit.textContent = "Enviando…";
+          }
+          form.submit();
+          window.setTimeout(() => {
+            showNewsletterMessage("Gracias por sumarte. Recibimos tu solicitud de novedades.");
+          }, 700);
+        });
+      }
+
+      async function cargarSitio() {
+        try {
+          const response = await fetch(RUTA_CONTENIDO, { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`No se pudo cargar "${RUTA_CONTENIDO}" (código ${response.status}).`);
+          }
+          const rawHtml = await response.text();
+          const { estilos, cuerpo, obtenerVideoInfo } = transformarHTML(rawHtml);
+
+          const contenedor = document.getElementById("app-contenido");
+          if (contenedor) {
+            contenedor.innerHTML = `${estilos}\n${cuerpo}`;
+          }
+
+          inicializarInteracciones(obtenerVideoInfo);
+          ocultarPreloader();
+        } catch (error) {
+          console.error(error);
+          mostrarErrorCarga(
+            "No se pudo cargar el contenido de la página. Verificá que el archivo 'img/Fundacion alejo (3).txt' exista en el repositorio."
+          );
+        }
+      }
+
+      cargarSitio();
+    </script>
+  </body>
+</html>
